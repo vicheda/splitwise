@@ -87,14 +87,14 @@ class ReceiptService:
     def delete_user_from_receipt(user_id: str, receipt_id: str) -> bool:
         try:
             receipt = Receipt.objects.get(receipt_id=receipt_id)
-            user = User.objects.get(user_id = user_id)
+            user = receipt.users.get(user_id = user_id)
         except Receipt.DoesNotExist: 
             raise ValidationError(f"Receipt {receipt_id} not found")
         except User.DoesNotExist:
-            raise ValidationError(f"User {user_id} not found")
+            raise ValidationError(f"User {user_id} not attached to receipt {receipt_id}")
         
-        # TODO: missing user-receipt join table 
-        
+        receipt.users.remove(user)
+        return True       
        
 
     # deletes a receipt from the database
