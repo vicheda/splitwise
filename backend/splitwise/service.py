@@ -80,6 +80,18 @@ class ReceiptService:
             return group_leader, group_members
         except Receipt.DoesNotExist:
             raise ValidationError(f"Receipt {receipt_id} not found")
+    
+    # deletes a user from a receipt
+    # input: user_id, receipt_id
+    # output: boolean; true if operation successful, false if otherwise 
+    def delete_user_from_receipt(user_id: str, receipt_id: str):
+        pass
+
+    # deletes a receipt from the database
+    # input: receipt_id
+    # output: boolean; true if operation successful, false if otherwise 
+    def delete_receipt(receipt_id: str):
+        pass
 
 class ItemService:
     # update item
