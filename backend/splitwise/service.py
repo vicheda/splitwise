@@ -124,6 +124,20 @@ class ReceiptService:
             return group_leader, group_members
         except Receipt.DoesNotExist:
             raise ValidationError(f"Receipt {receipt_id} not found")
+        
+    # add person to receipt
+    # input: receipt_id, user_id
+    # output: boolean indicating success or failure
+    def add_person_to_receipt(receipt_id: str, user_id: str) -> bool:
+        try:
+            receipt = Receipt.objects.get(receipt_id=receipt_id)
+            user = User.objects.get(user_id=user_id)
+            receipt.users.add(user)
+            return True
+        except Receipt.DoesNotExist:
+            return False
+        except User.DoesNotExist:
+            return False
 
 class ItemService:
 
@@ -154,6 +168,16 @@ class ItemService:
             return item
         except Item.DoesNotExist:
             raise ValidationError(f"Item {item_id} not found")
+        
+    # create item
+    # input: receipt_id, name, price
+    # output: boolean indicating success or failure
+    def create_item(receipt_id: str, name: str, price: float) -> bool:
+        try:
+            Item.objects.create(receipt_id=Receipt.objects.get(receipt_id=receipt_id), name=name, price=price)
+            return True
+        except Exception:
+            return False
     
 class UserService:
     # update user
@@ -188,6 +212,16 @@ class UserService:
             return receipts
         except User.DoesNotExist:
             raise ValidationError(f"User {user_id} not found")
+        
+    # create user
+    # input: name
+    # output: created user's id
+    def create_user(name: str) -> str:
+        try:
+            user = User.objects.create(name=name)
+            return str(user.user_id)
+        except Exception:
+            raise ValidationError(f"Error creating user {name}")
 
 class ClaimService:
     # update claim
