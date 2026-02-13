@@ -1,0 +1,12 @@
+# ignore files that should not be tracked by git
+# python
+__pycache__/
+venv/
+node_modules/
+*.pyc
+.env
+db.sqlite3
+
+.DS_Store
+
+
