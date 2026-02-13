@@ -7,6 +7,46 @@ from typing import List
 from .models import User, Receipt, Item, Claims
 
 class ReceiptService:
+
+    # update receipt info
+    # input: receipt_id, name, subtotal, tax, tip, receipt_image_url
+    # output: updated receipt
+    
+    # note: only update the fields that are not None
+    # i.e. update_receipt(receipt_id, name="New Name") will only update the name of the receipt, and keep the other fields unchanged
+    def update_receipt(receipt_id: str, name: str = None, subtotal: float = None, tax: float = None, tip: float = None, receipt_image_url: str = None) -> Receipt:
+        try:
+            receipt = Receipt.objects.get(receipt_id=receipt_id)
+            if name is not None:
+                receipt.name = name
+            if subtotal is not None:
+                receipt.subtotal = subtotal
+            if tax is not None:
+                receipt.tax = tax
+            if tip is not None:
+                receipt.tip = tip
+            if receipt_image_url is not None:
+                receipt.receipt_image_url = receipt_image_url
+            
+            receipt.save()
+            return receipt
+        
+        except Receipt.DoesNotExist:
+            raise ValidationError(f"Receipt {receipt_id} not found")
+
+    # update receipt image
+    # input: receipt_id, receipt_image_url
+    # output: updated receipt
+    def update_receipt_image(receipt_id: str, receipt_image_url: str) -> Receipt:
+        try:
+            receipt = Receipt.objects.get(receipt_id=receipt_id)
+            receipt.receipt_image_url = receipt_image_url
+            receipt.save()
+            return receipt
+        
+        except Receipt.DoesNotExist:
+            raise ValidationError(f"Receipt {receipt_id} not found")
+    
     # get receipt
     # input: receipt_id
     # output: receipt info (group_leader_id, users (members), name (of receipt), subtotal, tax, tip, receipt_image_url)
@@ -42,6 +82,22 @@ class ReceiptService:
             raise ValidationError(f"Receipt {receipt_id} not found")
 
 class ItemService:
+    # update item
+    # input: item_id, name, price
+    # output: updated item
+    def update_item(item_id: str, name: str = None, price: float = None) -> Item:
+        try:
+            item = Item.objects.get(item_id=item_id)
+            if name is not None:
+                item.name = name
+            if price is not None:
+                item.price = price
+            
+            item.save()
+            return item
+        except Item.DoesNotExist:
+            raise ValidationError(f"Item {item_id} not found")
+    
     # get item
     # input: item_id
     # output: item info (receipt_id, name, price)
@@ -53,6 +109,18 @@ class ItemService:
             raise ValidationError(f"Item {item_id} not found")
     
 class UserService:
+    # update user
+    # input: user_id, name
+    # output: updated user
+    def update_user(user_id: str, name: str) -> User:
+        try:
+            user = User.objects.get(user_id=user_id)
+            user.name = name
+            user.save()
+            return user
+        except User.DoesNotExist:
+            raise ValidationError(f"User {user_id} not found")
+    
     # get user
     # input: user_id
     # output: user info (name)
@@ -75,6 +143,27 @@ class UserService:
             raise ValidationError(f"User {user_id} not found")
 
 class ClaimService:
+    # update claim
+    # input: claim_id, item_id, user_id
+    # output: updated claim
+    # TODO: needs to add amount? to model since 1 person can claim fractions of an item
+    def update_claim(claim_id: str, item_id: str = None, user_id: str = None) -> Claims:
+        try:            
+            claim = Claims.objects.get(claim_id=claim_id)
+            if item_id is not None:
+                claim.item_id = Item.objects.get(item_id=item_id)
+            if user_id is not None:
+                claim.user_id = User.objects.get(user_id=user_id)
+            
+            claim.save()
+            return claim
+        except Claims.DoesNotExist:
+            raise ValidationError(f"Claim {claim_id} not found")
+        except Item.DoesNotExist:
+            raise ValidationError(f"Item {item_id} not found")
+        except User.DoesNotExist:
+            raise ValidationError(f"User {user_id} not found")
+
     # get claim
     # input: claim_id
     # output: claim info (item_id, user_id)
