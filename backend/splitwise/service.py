@@ -9,7 +9,7 @@ from .models import User, Receipt, Item, Claims
 class ReceiptService:
     # get receipt
     # input: receipt_id
-    # output: receipt info (group_leader_id, name, subtotal, tax, tip, receipt_image_url)
+    # output: receipt info (group_leader_id, users (members), name (of receipt), subtotal, tax, tip, receipt_image_url)
     def get_receipt(receipt_id: str) -> Receipt:
         try:
             receipt = Receipt.objects.get(receipt_id=receipt_id)
@@ -36,7 +36,7 @@ class ReceiptService:
         try:
             receipt = Receipt.objects.get(receipt_id=receipt_id)
             group_leader = receipt.group_leader_id
-            group_members = User.objects.filter(claims__item__receipt_id=receipt).distinct()
+            group_members = receipt.users.all()
             return group_leader, group_members
         except Receipt.DoesNotExist:
             raise ValidationError(f"Receipt {receipt_id} not found")
@@ -51,7 +51,7 @@ class ItemService:
             return item
         except Item.DoesNotExist:
             raise ValidationError(f"Item {item_id} not found")
-
+    
 class UserService:
     # get user
     # input: user_id
@@ -73,3 +73,24 @@ class UserService:
             return receipts
         except User.DoesNotExist:
             raise ValidationError(f"User {user_id} not found")
+
+class ClaimService:
+    # get claim
+    # input: claim_id
+    # output: claim info (item_id, user_id)
+    def get_claim(claim_id: str) -> Claims:
+        try:
+            claim = Claims.objects.get(claim_id=claim_id)
+            return claim
+        except Claims.DoesNotExist:
+            raise ValidationError(f"Claim {claim_id} not found")
+    
+    # get user claims for a receipt
+    # input: receipt_id, user_id
+    # output: list of claims (claim_id, item_id)
+    def get_user_claims_for_receipt(receipt_id: str, user_id: str) -> List[Claims]:
+        try:
+            claims = Claims.objects.filter(item_id__receipt_id=receipt_id, user_id=user_id)
+            return claims
+        except Claims.DoesNotExist:
+            raise ValidationError(f"No claims found for user {user_id} on receipt {receipt_id}")
