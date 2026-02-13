@@ -121,6 +121,16 @@ class ItemService:
             return item
         except Item.DoesNotExist:
             raise ValidationError(f"Item {item_id} not found")
+        
+    # create item
+    # input: receipt_id, name, price
+    # output: boolean indicating success or failure
+    def create_item(receipt_id: str, name: str, price: float) -> bool:
+        try:
+            Item.objects.create(receipt_id=Receipt.objects.get(receipt_id=receipt_id), name=name, price=price)
+            return True
+        except Exception:
+            return False
     
 class UserService:
     # update user
