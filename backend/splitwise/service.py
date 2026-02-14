@@ -124,6 +124,36 @@ class ReceiptService:
             return group_leader, group_members
         except Receipt.DoesNotExist:
             raise ValidationError(f"Receipt {receipt_id} not found")
+    
+    # deletes a user from a receipt
+    # input: user_id, receipt_id
+    # output: boolean; true if operation successful, false if otherwise 
+    def delete_user_from_receipt(user_id: str, receipt_id: str) -> bool:
+        try:
+            receipt = Receipt.objects.get(receipt_id=receipt_id)
+            user = receipt.users.get(user_id = user_id)
+        except Receipt.DoesNotExist: 
+            raise ValidationError(f"Receipt {receipt_id} not found")
+        except User.DoesNotExist:
+            raise ValidationError(f"User {user_id} not attached to receipt {receipt_id}")
+        
+        receipt.users.remove(user)
+        return True       
+       
+
+    # deletes a receipt from the database
+    # input: receipt_id
+    # output: boolean; true if operation successful, false if otherwise 
+    def delete_receipt(receipt_id: str) -> bool:
+        try:
+            receipt = Receipt.objects.get(receipt_id=receipt_id)
+        except Receipt.DoesNotExist: 
+            raise ValidationError(f"Receipt {receipt_id} not found")
+        
+        # if the receipt is found, then delete
+        deleted, _ = receipt.delete()
+        return deleted > 0 # true if successful, false otherwise 
+        
         
     # add person to receipt
     # input: receipt_id, user_id
@@ -140,8 +170,6 @@ class ReceiptService:
             return False
 
 class ItemService:
-
-    # 
 
     # update item
     # input: item_id, name, price
@@ -264,3 +292,15 @@ class ClaimService:
             return claims
         except Claims.DoesNotExist:
             raise ValidationError(f"No claims found for user {user_id} on receipt {receipt_id}")
+    
+    # delete a claim from the claims table
+    # input: claim_id
+    # output: boolean; true if operation successful, false if otherwise 
+    def delete_claim(claim_id: str) -> bool:
+        try:
+            claims = Claims.objects.get(claim_id = claim_id)
+        except Claims.DoesNotExist:
+            raise ValidationError(f"No claim with claim ID {claim_id} exists.")
+        
+        deleted, _ = claims.delete()
+        return deleted > 0
