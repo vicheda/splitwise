@@ -1,5 +1,5 @@
 export interface Item {
-  itemID: string;
+  itemId: string;
   name: string;
   price: string;
 }
