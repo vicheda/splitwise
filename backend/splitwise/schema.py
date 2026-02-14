@@ -1,5 +1,6 @@
 import strawberry
 from uuid import UUID
+from decimal import Decimal
 from .models import User, Receipt, Item, Claims
 from .service import ReceiptService, UserService, ItemService, ClaimService, UserType, ReceiptType, ItemType, ClaimType
 
@@ -31,7 +32,7 @@ class Mutation:
         return UserService.create_person(name)
     
     @strawberry.field
-    def create_receipt(self, group_leader_id: UUID, tax: float, tip: float) -> ReceiptType:
+    def create_receipt(self, group_leader_id: UUID, tax: Decimal, tip: Decimal) -> ReceiptType:
         return ReceiptService.create_receipt(group_leader_id, tax, tip)
     
     # Update functions - person, receipt, item, claim?
