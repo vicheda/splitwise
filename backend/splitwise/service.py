@@ -8,6 +8,50 @@ from .models import User, Receipt, Item, Claims
 
 class ReceiptService:
 
+    # create receipt
+    # input:
+    # output: 
+    def create_receipt(group_leader_id: str, name: str, items: List[tuple[str, float, int]], tax: float, tip: float, receipt_image_url: str) -> Receipt:
+
+        # Check validity of inputs
+        if not items:
+            raise ValidationError("Receipt must contain at least one item.")
+        if tax < 0 or tip < 0:
+            raise ValidationError("Tax and tip cannot be negative.")
+        if not User.objects.filter(id=group_leader_id).exists():
+            raise ValidationError("Group leader does not exist.")
+        
+        # Make sure rollbacks are applied if creation errors
+        with transaction.atomic():
+
+            # Create the receipt object (calculate subtotal after parsing items)
+            receipt = Receipt.objects.create(group_leader_id = group_leader_id,
+                                             subtotal = 0,
+                                             tax = tax,
+                                             tip = tip,
+                                             receipt_image_url = receipt_image_url)
+            receipt_id = receipt.receipt_id
+            
+            # Create items and calculate subtotal
+            subtotal_tracker = 0
+            for name, price, quantity in items:
+
+                if price < 0:
+                    raise ValidationError(f"Item '{name}' has negative price.")
+                if quantity <= 0:
+                    raise ValidationError(f"Item '{name}' must have quantity > 0.")
+                
+                # Create each item and track the subtotal
+                for i in range(quantity):
+                    ItemService.create_item(receipt_id, name, price)
+                    subtotal_tracker += price
+
+            # Update the subtotal of the receipt
+            receipt.subtotal = subtotal_tracker
+            receipt.save()
+
+            return receipt
+
     # update receipt info
     # input: receipt_id, name, subtotal, tax, tip, receipt_image_url
     # output: updated receipt
@@ -80,8 +124,25 @@ class ReceiptService:
             return group_leader, group_members
         except Receipt.DoesNotExist:
             raise ValidationError(f"Receipt {receipt_id} not found")
+        
+    # add person to receipt
+    # input: receipt_id, user_id
+    # output: boolean indicating success or failure
+    def add_person_to_receipt(receipt_id: str, user_id: str) -> bool:
+        try:
+            receipt = Receipt.objects.get(receipt_id=receipt_id)
+            user = User.objects.get(user_id=user_id)
+            receipt.users.add(user)
+            return True
+        except Receipt.DoesNotExist:
+            return False
+        except User.DoesNotExist:
+            return False
 
 class ItemService:
+
+    # 
+
     # update item
     # input: item_id, name, price
     # output: updated item
@@ -107,6 +168,16 @@ class ItemService:
             return item
         except Item.DoesNotExist:
             raise ValidationError(f"Item {item_id} not found")
+        
+    # create item
+    # input: receipt_id, name, price
+    # output: boolean indicating success or failure
+    def create_item(receipt_id: str, name: str, price: float) -> bool:
+        try:
+            Item.objects.create(receipt_id=Receipt.objects.get(receipt_id=receipt_id), name=name, price=price)
+            return True
+        except Exception:
+            return False
     
 class UserService:
     # update user
@@ -141,6 +212,16 @@ class UserService:
             return receipts
         except User.DoesNotExist:
             raise ValidationError(f"User {user_id} not found")
+        
+    # create user
+    # input: name
+    # output: created user's id
+    def create_user(name: str) -> str:
+        try:
+            user = User.objects.create(name=name)
+            return str(user.user_id)
+        except Exception:
+            raise ValidationError(f"Error creating user {name}")
 
 class ClaimService:
     # update claim
