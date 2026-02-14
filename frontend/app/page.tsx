@@ -15,12 +15,12 @@ export default function Home() {
         {/* TODO: potential pagination + splitting this into (1) receipts they're a leader of and (2) receipts they're members of  */}
         {/* */}
         <section>
-
+        
         </section>
 
         {/* button to upload new receipt */}
         <section>
-
+          <a href='/create'>Upload new receipt</a>
         </section>
       </main>
     </div>
