@@ -28,6 +28,9 @@ export default function ReceiptDetails({ receipt, items }: ReceiptDetailsProps) 
             {/* edit and delete buttons */}
             <section>
                 <a href={`/receipt/edit/${receipt.receiptId}`}>Edit</a>
+                {/* */}
+                {/* TODO: add functionality to this button */}
+                {/* */}
                 <button>Delete</button>
             </section>
 
@@ -43,7 +46,9 @@ export default function ReceiptDetails({ receipt, items }: ReceiptDetailsProps) 
             </section>
 
             {/* receipt items */}
+            {/* */}
             {/* TODO: link this with claims */}
+            {/* */}
             <section>
                 <h2>List of Items</h2>
                 <ul>

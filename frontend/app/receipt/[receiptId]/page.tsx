@@ -33,7 +33,9 @@ export default function ReceiptDetailsPage({
         variables: { receiptId },
     });
 
+    //
     // TODO: replace temporary loading state w/ UI streaming
+    //
     if (receiptQuery.loading || itemsQuery.loading) {
         return <p>Loading receipt and receipt items!</p>;
     }
