@@ -4,25 +4,19 @@ export const UPDATE_RECEIPT = gql`
     mutation UpdateReceipt (
         $receiptId: UUID!
         $name: String
-        $subtotal: Decimal
-        $tax: Decimal
-        $tip: Decimal
-        $receiptImageUrl: String
+        $users: [UUID!]
     ) {
         updateReceipt (
             receiptId: $receiptId
             name: $name
-            subtotal: $subtotal
-            tax: $tax
-            tip: $tip
-            receiptImageUrl: $receiptImageUrl
+            users: $users
         ) {
             receiptId
             name
-            subtotal
-            tax
-            tip
-            receiptImageUrl
+            users {
+                userId
+                name
+            }
         }
     }
 `;

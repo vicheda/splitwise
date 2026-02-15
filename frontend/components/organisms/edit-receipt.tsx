@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQuery, useMutation } from "@apollo/client/react";
-import { GET_RECEIPT_ITEMS, GET_RECEIPT } from "@/graphql/queries/receipt";
+import { GET_RECEIPT } from "@/graphql/queries/receipt";
 import { UPDATE_RECEIPT } from "@/graphql/mutations/receipt";
 import { Receipt } from "@/types/Receipt";
 import { Item } from "@/types/Item";
@@ -34,7 +34,7 @@ export default function EditReceipt({
     //
     // queries or mutations 
     //
-    // used for retrieving receipt data and items data 
+    // used for retrieving receipt data
     const {
         data: receiptData,
         loading: receiptLoading,
@@ -43,23 +43,11 @@ export default function EditReceipt({
         variables: { receiptId },
     });
 
-    const {
-        data: itemsData,
-        loading: itemsLoading,
-        error: itemsError,
-    } = useQuery<ReceiptItemsQuery>(GET_RECEIPT_ITEMS, {
-        variables: { receiptId },
-    });
-
     const [updateReceipt, { loading: updating }] =
         useMutation(UPDATE_RECEIPT);
 
-        
-    const loading = receiptLoading || itemsLoading;
-    const error = receiptError || itemsError;
-
-    if (loading) return <p>Loading the receipt to edit!</p>
-    if (error) return <p>Error in loading receipt to edit</p>
+    if (receiptLoading) return <p>Loading the receipt to edit!</p>
+    if (receiptError) return <p>Error in loading receipt to edit</p>
 
     // initialize once for render
     const receipt = receiptData!.getReceipt;
@@ -79,10 +67,12 @@ export default function EditReceipt({
         e.preventDefault();
 
         try {
+            // handle updating the receipt name 
             await updateReceipt({
                 variables: {
                     receiptId,
                     name: name,
+                    users: users
                 },
                 refetchQueries: [ // update the receipt name when router pushes back to /receipt/receiptid 
                     {
@@ -120,10 +110,6 @@ export default function EditReceipt({
             />
 
             {/* receipt members */}
-            {/* */}
-            {/* TODO: allow for updating this list in the backend, exposure of add/delete user from receipt */}
-            {/* or need for update users in receipt is needed */}
-            {/* */}
             <section>
                 <h2>Receipt Members</h2>
                 <UserChecklist
