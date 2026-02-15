@@ -49,6 +49,7 @@ body {
   align-items: center;
   margin-top: 16px;
 }
+/* item card */
 .item-card {
   background: var(--background);
   color: var(--foreground);
@@ -63,9 +64,10 @@ body {
 }
 .item-details {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
+  justify-content: space-between;
+  align-items: center;
 }
+/* receipt list */
 .receipt-list {
   display: flex;
   flex-direction: column;
