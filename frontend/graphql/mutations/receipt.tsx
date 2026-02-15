@@ -20,3 +20,9 @@ export const UPDATE_RECEIPT = gql`
         }
     }
 `;
+
+export const DELETE_RECEIPT = gql`
+    mutation DeleteReceipt($receiptId: UUID!) {
+        deleteReceipt(receiptId: $receiptId)
+    }
+`;
