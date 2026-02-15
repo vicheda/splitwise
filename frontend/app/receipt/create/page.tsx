@@ -96,7 +96,7 @@ export default function CreateReceiptPage() {
     };
     
     return (
-        <div>
+        <div className="create-receipt-page">
             <Link href="/">Go back</Link>
             <FormField
                 label="Create Receipt"
@@ -132,7 +132,7 @@ export default function CreateReceiptPage() {
             />
 
             {/* add items */}
-            <section>
+            <section className="add-items-section">
                 <h2>Add Items</h2>
                 <FormField
                     label="Item Name"
@@ -150,20 +150,20 @@ export default function CreateReceiptPage() {
                     placeholder="Enter item price"
                     id="item-price"
                 />
-                <Button onClick={handleAddItem}>Add Item</Button>
+                <Button variant="secondary"onClick={handleAddItem}>Add Item</Button>
 
                 {/* list of added items */}
                 <ul>
                     {items.map((item, index) => (
                         <li key={index}>
                             <span>{item.name} - ${item.price.toFixed(2)}</span>
-                            <button onClick={() => handleRemoveItem(index)}>Remove</button>
+                            <Button variant="danger" onClick={() => handleRemoveItem(index)}>Remove</Button>
                         </li>
                     ))}
                 </ul>
             </section>
 
-            <Button onClick={handleCreate}>
+            <Button variant="primary" onClick={handleCreate}>
                 {loading ? "Creating..." : "Create Receipt"}
             </Button>
             {error && <p>Error creating receipt: {error.message}</p>}
