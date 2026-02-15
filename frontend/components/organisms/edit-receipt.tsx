@@ -25,18 +25,11 @@ export default function EditReceipt({
   receiptId: string;
 }) {
     // use useState for form data
-    const [form, setForm] = useState({
-        name: "",
-        users: [] as string[],
-        items: [] as {
-            id: string;
-            name: string;
-            price: string;
-        }[],
-    });
+    const [name, setName] = useState("");
+    const [users, setUsers] = useState<string[]>([]);
 
-    // used only to run once 
-    const [initialized, setInitialized] = useState(false);
+    // router to help set up the mutation once the submit button is hit 
+    const router = useRouter();
 
     //
     // queries or mutations 
@@ -58,12 +51,25 @@ export default function EditReceipt({
         variables: { receiptId },
     });
 
-    // router to help set up the mutation once the submit button is hit 
-    const router = useRouter();
-
     const [updateReceipt, { loading: updating }] =
         useMutation(UPDATE_RECEIPT);
 
+        
+    const loading = receiptLoading || itemsLoading;
+    const error = receiptError || itemsError;
+
+    if (loading) return <p>Loading the receipt to edit!</p>
+    if (error) return <p>Error in loading receipt to edit</p>
+
+    // initialize once for render
+    const receipt = receiptData!.getReceipt;
+    if (!name) {
+        setName(receipt.name);
+    }
+
+    if (users.length === 0) {
+        setUsers(receipt.users.map((u) => u.userId));
+    }
 
     //   
     // handlers 
@@ -76,8 +82,14 @@ export default function EditReceipt({
             await updateReceipt({
                 variables: {
                     receiptId,
-                    name: form.name,
+                    name: name,
                 },
+                refetchQueries: [ // update the receipt name when router pushes back to /receipt/receiptid 
+                    {
+                        query: GET_RECEIPT,
+                        variables: { receiptId },
+                    },
+                ],
             });
 
             router.push(`/receipt/${receiptId}`);
@@ -88,53 +100,23 @@ export default function EditReceipt({
 
     // used for editing users who are a part of the receipt 
     const toggleUser = (userId: string) => {
-        setForm((prev) => ({
-        ...prev,
-        users: prev.users.includes(userId)
-            ? prev.users.filter((id) => id !== userId)
-            : [...prev.users, userId],
-        }));
+        setUsers((prev) => 
+            prev.includes(userId)
+                ? prev.filter((id) => id !== userId)
+                : [...prev, userId]
+        );
     };
-
-    // only initialize the form details once 
-    if (
-        !form.name &&
-        receiptData?.getReceipt &&
-        itemsData?.getReceiptItems
-    ) {
-        const receipt = receiptData.getReceipt;
-        const items = itemsData.getReceiptItems;
-
-        setForm({
-            name: receipt.name,
-            users: receipt.users.map((u) => u.userId),
-            items: items.map((item) => ({
-                id: item.itemId,
-                name: item.name,
-                price: item.price,
-                })),
-            });
-        }
-
-
-    const loading = receiptLoading || itemsLoading;
-    const error = receiptError || itemsError;
-
-    if (loading) return <p>Loading the receipt to edit!</p>
-    if (error) return <p>Error in loading receipt to edit</p>
 
   return (
     <div>
-        <h1>Edit Receipt {form.name}</h1>
+        <h1>Edit Receipt {receipt.name}</h1>
         <form onSubmit={handleSubmit}>
             {/* receipt name  */}
             <FormField 
                 label="Receipt Name" 
-                value={form.name} 
+                value={name} 
                 id="receipt-name"
-                onChange={(value) =>
-                    setForm({ ...form, name: value })
-                }
+                onChange={setName}
             />
 
             {/* receipt members */}
@@ -146,7 +128,7 @@ export default function EditReceipt({
                 <h2>Receipt Members</h2>
                 <UserChecklist
                     users={receiptData!.getReceipt.users}
-                    selectedUsers={form.users}
+                    selectedUsers={users}
                     onToggle={toggleUser}
                 />
             </section>
