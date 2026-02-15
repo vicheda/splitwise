@@ -50,6 +50,7 @@ class Mutation:
         self,
         receipt_id: UUID,
         name: str | None = None,
+        users: list[UUID] | None = None, 
         subtotal: Decimal | None = None,
         tax: Decimal | None = None,
         tip: Decimal | None = None,
@@ -58,6 +59,7 @@ class Mutation:
         return ReceiptService.update_receipt(
             receipt_id=receipt_id,
             name=name,
+            users=users,
             subtotal=subtotal,
             tax=tax,
             tip=tip,

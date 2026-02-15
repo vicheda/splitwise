@@ -104,11 +104,15 @@ class ReceiptService:
     # note: only update the fields that are not None
     # i.e. update_receipt(receipt_id, name="New Name") will only update the name of the receipt, and keep the other fields unchanged
     @staticmethod
-    def update_receipt(receipt_id: UUID, name: str = None, subtotal: Decimal = None, tax: Decimal = None, tip: Decimal = None, receipt_image_url: str = None) -> Receipt:
+    def update_receipt(receipt_id: UUID, name: str = None, users: List[UUID] = None, subtotal: Decimal = None, tax: Decimal = None, tip: Decimal = None, receipt_image_url: str = None) -> Receipt:
         try:
             receipt = Receipt.objects.get(receipt_id=receipt_id)
             if name is not None:
                 receipt.name = name
+            if users is not None:
+                receipt.users.set(
+                    User.objects.filter(user_id__in=users)
+                )
             if subtotal is not None:
                 receipt.subtotal = subtotal
             if tax is not None:
