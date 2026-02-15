@@ -79,19 +79,6 @@ class Test_Helper():
 
         return leader_ids, member_ids, receipt_ids
 
-@strawberry.type
-class ReceiptType:
-    receipt_id: str
-    group_leader_id: UserType
-    users: List[UserType]
-    name: str
-    subtotal: Decimal
-    tax: Decimal
-    tip: Decimal
-    receipt_image_url: str
-
-
-
 # To run these tests, run these commands in terminal:
 #   python manage.py makemigrations
 #   python manage.py migrate

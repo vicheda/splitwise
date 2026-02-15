@@ -6,12 +6,25 @@ from django.core.exceptions import ValidationError
 from django.db.models import Prefetch, Q
 from typing import List
 from .models import User, Receipt, Item, Claims
+from decimal import Decimal
 
 @strawberry.input
 class ItemInput:
     name: str
-    price: float
-    # quantity: int
+    price: Decimal
+
+@strawberry.type
+class ClaimType:
+    claim_id: str
+    item_id: str
+    user_id: str
+
+@strawberry.type
+class ItemType:
+    item_id: str
+    receipt_id: str
+    name: str
+    price: Decimal
 
 @strawberry.type
 class UserType:
@@ -19,21 +32,14 @@ class UserType:
     name: str
 
 @strawberry.type
-class ItemType:
-    item_id: str
-    receipt_id: str
-    name: str
-    price: float
-
-@strawberry.type
 class ReceiptType:
     receipt_id: str
     # group_leader_id: UserType
     # users: List[UserType]
     name: str
-    subtotal: float
-    tax: float
-    tip: float
+    subtotal: Decimal
+    tax: Decimal
+    tip: Decimal
     receipt_image_url: str
 
     @strawberry.field
@@ -49,11 +55,6 @@ class ReceiptType:
     def users(self) -> List[UserType]:
         return self.users.all()
 
-@strawberry.type
-class ClaimType:
-    claim_id: str
-    item_id: str
-    user_id: str
 
 class ReceiptService:
 
@@ -61,7 +62,7 @@ class ReceiptService:
     # input:
     # output: 
     @staticmethod
-    def create_receipt(group_leader_id: UUID, name: str, items: List[ItemInput], subtotal: float, tax: float, tip: float, receipt_image_url: str) -> Receipt:
+    def create_receipt(group_leader_id: UUID, name: str, items: List[ItemInput], subtotal: Decimal, tax: Decimal, tip: Decimal, receipt_image_url: str) -> Receipt:
 
         # Check validity of inputs
         if tax < 0 or tip < 0:
@@ -118,7 +119,7 @@ class ReceiptService:
     # note: only update the fields that are not None
     # i.e. update_receipt(receipt_id, name="New Name") will only update the name of the receipt, and keep the other fields unchanged
     @staticmethod
-    def update_receipt(receipt_id: UUID, name: str = None, subtotal: float = None, tax: float = None, tip: float = None, receipt_image_url: str = None) -> Receipt:
+    def update_receipt(receipt_id: UUID, name: str = None, subtotal: Decimal = None, tax: Decimal = None, tip: Decimal = None, receipt_image_url: str = None) -> Receipt:
         try:
             receipt = Receipt.objects.get(receipt_id=receipt_id)
             if name is not None:
@@ -240,7 +241,7 @@ class ItemService:
     # input: item_id, name, price
     # output: updated item
     @staticmethod
-    def update_item(item_id: UUID, name: str = None, price: float = None) -> Item:
+    def update_item(item_id: UUID, name: str = None, price: Decimal = None) -> Item:
         try:
             item = Item.objects.get(item_id=item_id)
             if name is not None:
@@ -268,7 +269,7 @@ class ItemService:
     # input: receipt_id, name, price
     # output: boolean indicating success or failure
     @staticmethod
-    def create_item(receipt_id: UUID, name: str, price: float) -> bool:
+    def create_item(receipt_id: UUID, name: str, price: Decimal) -> bool:
         try:
             Item.objects.create(receipt_id=Receipt.objects.get(receipt_id=receipt_id), name=name, price=price)
             return True
