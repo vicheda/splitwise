@@ -56,11 +56,21 @@ export default function CreateReceiptPage() {
         setItems(updatedItems);
     };
     // receipt creation mutation
-    const [createReceipt, { data, loading, error }] = useMutation<CreateReceiptResult, CreateReceiptVars>(CREATE_RECEIPT);
+    const [createReceipt, { data, loading, error }] = useMutation<CreateReceiptResult, CreateReceiptVars>(CREATE_RECEIPT,
+        {
+            refetchQueries: [
+                {
+                    query: GET_RECEIPTS_BY_USER,
+                    variables: { userId: "80f6cc81-aec4-47ae-9227-83f79d2f8ab6" }
+                }
+            ],
+            awaitRefetchQueries: true,
+        }
+    );
 
     const handleCreate = async () => {
         try {
-            const groupLeaderId = "17260ddb-1642-4ce3-a7eb-a1c2cce94045";
+            const groupLeaderId = "80f6cc81-aec4-47ae-9227-83f79d2f8ab6";
             const response = await createReceipt({
                 variables: {
                     groupLeaderId,
