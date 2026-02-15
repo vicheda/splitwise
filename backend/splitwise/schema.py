@@ -46,6 +46,25 @@ class Mutation:
         return UserService.update_user(user_id, name)
     
     @strawberry.field
+    def update_receipt(
+        self,
+        receipt_id: UUID,
+        name: str | None = None,
+        subtotal: Decimal | None = None,
+        tax: Decimal | None = None,
+        tip: Decimal | None = None,
+        receipt_image_url: str | None = None,
+    ) -> ReceiptType:
+        return ReceiptService.update_receipt(
+            receipt_id=receipt_id,
+            name=name,
+            subtotal=subtotal,
+            tax=tax,
+            tip=tip,
+            receipt_image_url=receipt_image_url,
+        )
+    
+    @strawberry.field
     def update_claim(self, claim_id: UUID, item_id: UUID, user_id: UUID) -> ClaimType:
         return ClaimService.update_claim(claim_id, item_id, user_id)
 
