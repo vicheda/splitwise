@@ -1,6 +1,6 @@
 "use client";
 
-import ReceiptDetails from "@/components/ReceiptDetails";
+import ReceiptDetails from "@/components/organisms/ReceiptDetails";
 import Link from "next/link";
 import { useQuery } from "@apollo/client/react";
 import { GET_RECEIPT, GET_RECEIPT_ITEMS } from "@/graphql/queries/receipt";
