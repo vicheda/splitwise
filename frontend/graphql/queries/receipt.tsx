@@ -23,10 +23,31 @@ export const GET_RECEIPT = gql`
 
 export const GET_RECEIPT_ITEMS = gql`
   query GetReceiptItems($receiptId: UUID!) {
-    getItem(receiptId: $receiptId) {
+    GetReceiptItems(receiptId: $receiptId) {
       itemId
       name
       price
+    }
+  }
+`;
+
+export const GET_RECEIPTS_BY_USER = gql`
+  query GetReceiptsByUser($userId: UUID!) {
+    getReceiptsByUser(userId: $userId) {
+      receiptId
+      name
+      subtotal
+      tax
+      tip
+      receiptImageUrl
+      groupLeaderId {
+        userId
+        name
+      }
+      users {
+        userId
+        name
+      }
     }
   }
 `;

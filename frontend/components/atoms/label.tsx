@@ -4,6 +4,7 @@
 interface LabelProps {
   children: React.ReactNode;
   htmlFor?: string;
+  className?: string;
 }
 
 export function Label({ children, htmlFor }: LabelProps) {
