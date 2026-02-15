@@ -1,0 +1,73 @@
+@import "tailwindcss";
+
+:root {
+  --background: #ffffff;
+  --foreground: #171717;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0a0a0a;
+    --foreground: #ededed;
+  }
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: Arial, Helvetica, sans-serif;
+}
+/* will be changed */
+.receipt-card {
+  background: var(--background);
+  color: var(--foreground);
+  border: 1px solid var(--foreground);
+  border-radius: 8px;
+  padding: 16px;
+  margin-bottom: 16px;
+}
+.receipt-card header {
+  font-size: 1.25rem;
+  font-weight: bold;
+  margin-bottom: 8px;
+}
+.receipt-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.receipt-card-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 16px;
+}
+.item-card {
+  background: var(--background);
+  color: var(--foreground);
+  border: 1px solid var(--foreground);
+  border-radius: 8px;
+  padding: 12px;
+}
+.item-header {
+  font-size: 1rem;
+  font-weight: bold;
+  margin-bottom: 4px;
+}
+.item-details {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.receipt-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}

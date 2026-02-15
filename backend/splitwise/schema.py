@@ -1,0 +1,65 @@
+import strawberry
+from uuid import UUID
+from decimal import Decimal
+from .models import User, Receipt, Item, Claims
+from .service import ReceiptService, UserService, ItemService, ClaimService, UserType, ReceiptType, ItemType, ClaimType
+
+@strawberry.type
+class Query:
+    # Read functions - receipt, items, user
+    @strawberry.field
+    def get_receipt(self, receipt_id: UUID) -> ReceiptType:
+        return ReceiptService.get_receipt(receipt_id)
+    
+    @strawberry.field
+    def get_receipts_by_user(self, user_id: UUID) -> list[ReceiptType]:
+        return UserService.get_receipts_for_user(user_id)
+    
+    @strawberry.field
+    def get_receipt_items(self, receipt_id: UUID) -> list[ItemType]:
+        return ReceiptService.get_receipt_items(receipt_id)
+
+    @strawberry.field
+    def get_item(self, receipt_id: UUID) -> list[ItemType]:
+        return ItemService.get_items(receipt_id)
+    
+    @strawberry.field
+    def get_user(self, user_id: UUID) -> UserType:
+        return UserService.get_user(user_id)
+    
+
+@strawberry.type
+class Mutation:
+    
+    # Create functions - person, receipt, item, claim
+    @strawberry.field
+    def create_user(self, name: str) -> UserType:
+        return UserService.create_user(name)
+    
+    @strawberry.field
+    def create_receipt(self, group_leader_id: UUID, tax: Decimal, tip: Decimal) -> ReceiptType:
+        return ReceiptService.create_receipt(group_leader_id, tax, tip)
+    
+    # Update functions - person, receipt, item, claim?
+    @strawberry.field
+    def update_user(self, user_id: UUID, name: str) -> UserType:
+        return UserService.update_user(user_id, name)
+    
+    @strawberry.field
+    def update_claim(self, claim_id: UUID, item_id: UUID, user_id: UUID) -> ClaimType:
+        return ClaimService.update_claim(claim_id, item_id, user_id)
+
+    # Delete functions - person, receipt, item, claim
+    @strawberry.field
+    def delete_user_from_receipt(self, receipt_id: UUID, user_id: UUID) -> bool:
+        return ClaimService.delete_user_from_receipt(receipt_id, user_id)
+    
+    @strawberry.field
+    def delete_receipt(self, receipt_id: UUID) -> bool:
+        return ReceiptService.delete_receipt(receipt_id) 
+
+    @strawberry.field
+    def delete_claim(self, claim_id: UUID) -> bool:
+        return ClaimService.delete_claim(claim_id)   
+
+schema = strawberry.Schema(query=Query, mutation=Mutation)
