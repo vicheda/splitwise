@@ -14,7 +14,10 @@ export function ReceiptList({ userId, onReceiptClick }: ReceiptListProps) {
   });
 
   if (loading) return <p>Loading...</p>;
-  if (error) return <p>Error loading receipts.</p>;
+  if (error) {
+    console.log(error);
+    return <p>Error loading receipts.</p>;
+  }
 
   return (
     <div className="receipt-list">
