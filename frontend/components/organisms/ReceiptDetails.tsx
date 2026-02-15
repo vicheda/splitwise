@@ -1,18 +1,11 @@
-/*
-class Receipt(models.Model):
-    receipt_id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    group_leader_id = models.ForeignKey(User, on_delete=models.CASCADE, related_name='receipts_led')
-    users = models.ManyToManyField(User, related_name='receipts') # Receipt-User Join Relationship Table
-    name = models.CharField(max_length=255)
-    subtotal = models.DecimalField(max_digits=10, decimal_places=2)
-    tax = models.DecimalField(max_digits=10, decimal_places=2)
-    tip = models.DecimalField(max_digits=10, decimal_places=2)
-    receipt_image_url = models.URLField(max_length=200)
+"use client"
 
-*/
-
+import { useMutation } from '@apollo/client/react';
+import { useRouter } from 'next/navigation';
 import { Receipt } from '@/types/Receipt';
 import { Item } from  '@/types/Item';
+import { DELETE_RECEIPT } from '@/graphql/mutations/receipt';
+import { GET_RECEIPTS_BY_USER } from '@/graphql/queries/receipt';
 
 type ReceiptDetailsProps = {
     receipt: Receipt; 
@@ -20,6 +13,11 @@ type ReceiptDetailsProps = {
 };
 
 export default function ReceiptDetails({ receipt, items }: ReceiptDetailsProps) {
+    const router = useRouter();
+
+    const [deleteReceipt, { loading: deleting }] =
+        useMutation(DELETE_RECEIPT);
+
     return (
         <div>
             {/* receipt name */}
@@ -28,10 +26,36 @@ export default function ReceiptDetails({ receipt, items }: ReceiptDetailsProps) 
             {/* edit and delete buttons */}
             <section>
                 <a href={`/receipt/edit/${receipt.receiptId}`}>Edit</a>
-                {/* */}
-                {/* TODO: add functionality to this button */}
-                {/* */}
-                <button>Delete</button>
+                {/* asks user to confirm deleting the receipt */}
+                <button
+                    onClick={async () => {
+                          if (!confirm("Delete this receipt?")) return;
+
+                          try {
+                            await deleteReceipt({
+                                variables: {
+                                    receiptId: receipt.receiptId
+                                },
+                                refetchQueries: [ // update the receipt name when router pushes back to /receipt/receiptid 
+                                    {
+                                        query: GET_RECEIPTS_BY_USER,
+                                        variables: { userId: "80f6cc81-aec4-47ae-9227-83f79d2f8ab6" },
+                                    },                                  
+                                ],
+                                awaitRefetchQueries: true,
+                            });
+
+                            // redirect after deletion
+                            router.push("/");
+                          } catch(err) {
+                            console.error("Error in deleting post: ", err);
+                          }
+                      }}
+                >
+                    {deleting ? "Currently deleting!" : "Delete" }
+                </button>
+
+                
             </section>
 
             {/* receipt members */}

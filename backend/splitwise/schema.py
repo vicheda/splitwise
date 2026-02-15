@@ -3,7 +3,7 @@ from typing import List
 from uuid import UUID
 from .models import User, Receipt, Item, Claims
 from .service import ReceiptService, UserService, ItemService, ClaimService, UserType, ReceiptType, ItemType, ClaimType, ItemInput
-
+from decimal import Decimal
 @strawberry.type
 class Query:
     # Read functions - receipt, items, user
@@ -44,6 +44,27 @@ class Mutation:
     @strawberry.field
     def update_user(self, user_id: UUID, name: str) -> UserType:
         return UserService.update_user(user_id, name)
+    
+    @strawberry.field
+    def update_receipt(
+        self,
+        receipt_id: UUID,
+        name: str | None = None,
+        users: list[UUID] | None = None, 
+        subtotal: Decimal | None = None,
+        tax: Decimal | None = None,
+        tip: Decimal | None = None,
+        receipt_image_url: str | None = None,
+    ) -> ReceiptType:
+        return ReceiptService.update_receipt(
+            receipt_id=receipt_id,
+            name=name,
+            users=users,
+            subtotal=subtotal,
+            tax=tax,
+            tip=tip,
+            receipt_image_url=receipt_image_url,
+        )
     
     @strawberry.field
     def update_claim(self, claim_id: UUID, item_id: UUID, user_id: UUID) -> ClaimType:
