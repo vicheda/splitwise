@@ -11,7 +11,7 @@ from .models import User, Receipt, Item, Claims
 class ItemInput:
     name: str
     price: float
-    quantity: int
+    # quantity: int
 
 @strawberry.type
 class UserType:
@@ -78,7 +78,7 @@ class ReceiptService:
             # Create the receipt object (calculate subtotal after parsing items)
             receipt = Receipt.objects.create(group_leader_id = group_leader,
                                              name = name,
-                                             subtotal = 0,
+                                             subtotal = subtotal,
                                              tax = tax,
                                              tip = tip,
                                              receipt_image_url = receipt_image_url)
@@ -93,18 +93,18 @@ class ReceiptService:
 
                 name = item_data.name
                 price = item_data.price
-                quantity = item_data.quantity
+                # quantity = item_data.quantity
 
                 if price < 0:
                     raise ValidationError(f"Item '{name}' has negative price.")
-                if quantity <= 0:
-                    raise ValidationError(f"Item '{name}' must have quantity > 0.")
+                # if quantity <= 0:
+                #     raise ValidationError(f"Item '{name}' must have quantity > 0.")
                 
                 # Create each item and track the subtotal
-                for i in range(quantity):
-                    ItemService.create_item(receipt_id, name, price)
-                    subtotal_tracker += price
-
+                # for i in range(quantity):
+                #     ItemService.create_item(receipt_id, name, price)
+                #     subtotal_tracker += price
+                ItemService.create_item(receipt_id, name, price)
             # Update the subtotal of the receipt
             receipt.subtotal = subtotal_tracker
             receipt.save()
