@@ -26,10 +26,11 @@ class Query:
 
 @strawberry.type
 class Mutation:
+    
     # Create functions - person, receipt, item, claim
     @strawberry.field
-    def create_person(self, name: str) -> UserType:
-        return UserService.create_person(name)
+    def create_user(self, name: str) -> UserType:
+        return UserService.create_user(name)
     
     @strawberry.field
     def create_receipt(self, group_leader_id: UUID, tax: Decimal, tip: Decimal) -> ReceiptType:

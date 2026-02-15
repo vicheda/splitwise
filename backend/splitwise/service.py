@@ -1,6 +1,6 @@
 # business logic layer
-import uuid
 import strawberry
+from uuid import UUID
 from django.db import transaction
 from django.core.exceptions import ValidationError
 from django.db.models import Prefetch
@@ -42,26 +42,32 @@ class ReceiptService:
     # create receipt
     # input:
     # output: 
-    def create_receipt(group_leader_id: str, name: str, items: List[tuple[str, Decimal, int]], tax: Decimal, tip: Decimal, receipt_image_url: str) -> Receipt:
+    @staticmethod
+    def create_receipt(group_leader_id: UUID, name: str, items: List[tuple[str, Decimal, int]], tax: Decimal, tip: Decimal, receipt_image_url: str) -> Receipt:
 
         # Check validity of inputs
-        if not items:
-            raise ValidationError("Receipt must contain at least one item.")
         if tax < 0 or tip < 0:
             raise ValidationError("Tax and tip cannot be negative.")
-        if not User.objects.filter(id=group_leader_id).exists():
+        if not User.objects.filter(user_id=group_leader_id).exists():
             raise ValidationError("Group leader does not exist.")
         
         # Make sure rollbacks are applied if creation errors
         with transaction.atomic():
 
+            # Get the group leader
+            group_leader = User.objects.get(user_id = group_leader_id)
+
             # Create the receipt object (calculate subtotal after parsing items)
-            receipt = Receipt.objects.create(group_leader_id = group_leader_id,
+            receipt = Receipt.objects.create(group_leader_id = group_leader,
+                                             name = name,
                                              subtotal = 0,
                                              tax = tax,
                                              tip = tip,
                                              receipt_image_url = receipt_image_url)
             receipt_id = receipt.receipt_id
+
+            # Add leader to receipt
+            ReceiptService.add_user_to_receipt(receipt_id, group_leader_id)
             
             # Create items and calculate subtotal
             subtotal_tracker = 0
@@ -89,7 +95,8 @@ class ReceiptService:
     
     # note: only update the fields that are not None
     # i.e. update_receipt(receipt_id, name="New Name") will only update the name of the receipt, and keep the other fields unchanged
-    def update_receipt(receipt_id: str, name: str = None, subtotal: Decimal = None, tax: Decimal = None, tip: Decimal = None, receipt_image_url: str = None) -> Receipt:
+    @staticmethod
+    def update_receipt(receipt_id: UUID, name: str = None, subtotal: Decimal = None, tax: Decimal = None, tip: Decimal = None, receipt_image_url: str = None) -> Receipt:
         try:
             receipt = Receipt.objects.get(receipt_id=receipt_id)
             if name is not None:
@@ -112,7 +119,8 @@ class ReceiptService:
     # update receipt image
     # input: receipt_id, receipt_image_url
     # output: updated receipt
-    def update_receipt_image(receipt_id: str, receipt_image_url: str) -> Receipt:
+    @staticmethod
+    def update_receipt_image(receipt_id: UUID, receipt_image_url: str) -> Receipt:
         try:
             receipt = Receipt.objects.get(receipt_id=receipt_id)
             receipt.receipt_image_url = receipt_image_url
@@ -125,7 +133,8 @@ class ReceiptService:
     # get receipt
     # input: receipt_id
     # output: receipt info (group_leader_id, users (members), name (of receipt), subtotal, tax, tip, receipt_image_url)
-    def get_receipt(receipt_id: str) -> Receipt:
+    @staticmethod
+    def get_receipt(receipt_id: UUID) -> Receipt:
         try:
             receipt = Receipt.objects.get(receipt_id=receipt_id)
             return receipt
@@ -136,7 +145,8 @@ class ReceiptService:
     # input: receipt_id
     # output: list of items (item_id, name, price)
     # note: use prefetch_related to 1 query: get the receipt, 1 query: get items, so it's receipt.items
-    def get_receipt_items(receipt_id: str) -> List[Item]:
+    @staticmethod
+    def get_receipt_items(receipt_id: UUID) -> List[Item]:
         try:
             receipt = Receipt.objects.prefetch_related('items').get(receipt_id=receipt_id)
             items = receipt.items.all()
@@ -147,7 +157,8 @@ class ReceiptService:
     # get group leader and group members of a receipt
     # input: receipt_id
     # output: group leader (user_id, name), list of group members (user_id, name)
-    def get_group_leader_and_members(receipt_id: str):
+    @staticmethod
+    def get_group_leader_and_members(receipt_id: UUID):
         try:
             receipt = Receipt.objects.get(receipt_id=receipt_id)
             group_leader = receipt.group_leader_id
@@ -159,7 +170,8 @@ class ReceiptService:
     # deletes a user from a receipt
     # input: user_id, receipt_id
     # output: boolean; true if operation successful, false if otherwise 
-    def delete_user_from_receipt(user_id: str, receipt_id: str) -> bool:
+    @staticmethod
+    def delete_user_from_receipt(user_id: UUID, receipt_id: UUID) -> bool:
         try:
             receipt = Receipt.objects.get(receipt_id=receipt_id)
             user = receipt.users.get(user_id = user_id)
@@ -171,11 +183,11 @@ class ReceiptService:
         receipt.users.remove(user)
         return True       
        
-
     # deletes a receipt from the database
     # input: receipt_id
     # output: boolean; true if operation successful, false if otherwise 
-    def delete_receipt(receipt_id: str) -> bool:
+    @staticmethod
+    def delete_receipt(receipt_id: UUID) -> bool:
         try:
             receipt = Receipt.objects.get(receipt_id=receipt_id)
         except Receipt.DoesNotExist: 
@@ -185,11 +197,11 @@ class ReceiptService:
         deleted, _ = receipt.delete()
         return deleted > 0 # true if successful, false otherwise 
         
-        
     # add person to receipt
     # input: receipt_id, user_id
     # output: boolean indicating success or failure
-    def add_person_to_receipt(receipt_id: str, user_id: str) -> bool:
+    @staticmethod
+    def add_user_to_receipt(receipt_id: UUID, user_id: UUID) -> bool:
         try:
             receipt = Receipt.objects.get(receipt_id=receipt_id)
             user = User.objects.get(user_id=user_id)
@@ -205,7 +217,8 @@ class ItemService:
     # update item
     # input: item_id, name, price
     # output: updated item
-    def update_item(item_id: str, name: str = None, price: Decimal = None) -> Item:
+    @staticmethod
+    def update_item(item_id: UUID, name: str = None, price: Decimal = None) -> Item:
         try:
             item = Item.objects.get(item_id=item_id)
             if name is not None:
@@ -221,7 +234,8 @@ class ItemService:
     # get item
     # input: item_id
     # output: item info (receipt_id, name, price)
-    def get_item(item_id: str) -> Item:
+    @staticmethod
+    def get_item(item_id: UUID) -> Item:
         try:
             item = Item.objects.get(item_id=item_id)
             return item
@@ -231,7 +245,8 @@ class ItemService:
     # create item
     # input: receipt_id, name, price
     # output: boolean indicating success or failure
-    def create_item(receipt_id: str, name: str, price: Decimal) -> bool:
+    @staticmethod
+    def create_item(receipt_id: UUID, name: str, price: Decimal) -> bool:
         try:
             Item.objects.create(receipt_id=Receipt.objects.get(receipt_id=receipt_id), name=name, price=price)
             return True
@@ -242,7 +257,8 @@ class UserService:
     # update user
     # input: user_id, name
     # output: updated user
-    def update_user(user_id: str, name: str) -> User:
+    @staticmethod
+    def update_user(user_id: UUID, name: str) -> User:
         try:
             user = User.objects.get(user_id=user_id)
             user.name = name
@@ -254,7 +270,8 @@ class UserService:
     # get user
     # input: user_id
     # output: user info (name)
-    def get_user(user_id: str) -> User:
+    @staticmethod
+    def get_user(user_id: UUID) -> User:
         try:
             user = User.objects.get(user_id=user_id)
             return user
@@ -264,7 +281,8 @@ class UserService:
     # get all receipts of a user
     # input: user_id
     # output: list of receipts (receipt_id, group_leader_id, name, subtotal, tax, tip, receipt_image_url)
-    def get_receipts_by_user(user_id: str) -> List[Receipt]:
+    @staticmethod
+    def get_receipts_by_user(user_id: UUID) -> List[Receipt]:
         try:
             user = User.objects.get(user_id=user_id)
             receipts = Receipt.objects.filter(group_leader_id=user)
@@ -274,11 +292,17 @@ class UserService:
         
     # create user
     # input: name
-    # output: created user's id
-    def create_user(name: str) -> str:
+    # output: user object
+    @staticmethod
+    def create_user(name: str) -> User:
+
+        # Check if name is empty
+        if len(name) == 0:
+            raise ValidationError("Cannot use empty name for user")
+
         try:
             user = User.objects.create(name=name)
-            return str(user.user_id)
+            return user
         except Exception:
             raise ValidationError(f"Error creating user {name}")
 
@@ -287,7 +311,8 @@ class ClaimService:
     # input: claim_id, item_id, user_id
     # output: updated claim
     # TODO: needs to add amount? to model since 1 person can claim fractions of an item
-    def update_claim(claim_id: str, item_id: str = None, user_id: str = None) -> Claims:
+    @staticmethod
+    def update_claim(claim_id: UUID, item_id: UUID = None, user_id: UUID = None) -> Claims:
         try:            
             claim = Claims.objects.get(claim_id=claim_id)
             if item_id is not None:
@@ -307,7 +332,8 @@ class ClaimService:
     # get claim
     # input: claim_id
     # output: claim info (item_id, user_id)
-    def get_claim(claim_id: str) -> Claims:
+    @staticmethod
+    def get_claim(claim_id: UUID) -> Claims:
         try:
             claim = Claims.objects.get(claim_id=claim_id)
             return claim
@@ -317,7 +343,8 @@ class ClaimService:
     # get user claims for a receipt
     # input: receipt_id, user_id
     # output: list of claims (claim_id, item_id)
-    def get_user_claims_for_receipt(receipt_id: str, user_id: str) -> List[Claims]:
+    @staticmethod
+    def get_user_claims_for_receipt(receipt_id: UUID, user_id: UUID) -> List[Claims]:
         try:
             claims = Claims.objects.filter(item_id__receipt_id=receipt_id, user_id=user_id)
             return claims
@@ -326,8 +353,9 @@ class ClaimService:
     
     # delete a claim from the claims table
     # input: claim_id
-    # output: boolean; true if operation successful, false if otherwise 
-    def delete_claim(claim_id: str) -> bool:
+    # output: boolean; true if operation successful, false if otherwise
+    @staticmethod
+    def delete_claim(claim_id: UUID) -> bool:
         try:
             claims = Claims.objects.get(claim_id = claim_id)
         except Claims.DoesNotExist:
@@ -335,3 +363,4 @@ class ClaimService:
         
         deleted, _ = claims.delete()
         return deleted > 0
+    
