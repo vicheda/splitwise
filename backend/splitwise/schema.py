@@ -13,7 +13,7 @@ class Query:
     
     @strawberry.field
     def get_receipts_by_user(self, user_id: UUID) -> list[ReceiptType]:
-        return ReceiptService.get_receipts_for_user(user_id)
+        return UserService.get_receipts_by_user(user_id)
 
     @strawberry.field
     def get_item(self, receipt_id: UUID) -> list[ItemType]:

@@ -3,7 +3,7 @@ import strawberry
 from uuid import UUID
 from django.db import transaction
 from django.core.exceptions import ValidationError
-from django.db.models import Prefetch
+from django.db.models import Prefetch, Q
 from typing import List
 from .models import User, Receipt, Item, Claims
 from decimal import Decimal
@@ -16,13 +16,21 @@ class UserType:
 @strawberry.type
 class ReceiptType:
     receipt_id: str
-    group_leader_id: UserType
-    users: List[UserType]
+    # group_leader_id: UserType
+    # users: List[UserType]
     name: str
     subtotal: Decimal
     tax: Decimal
     tip: Decimal
     receipt_image_url: str
+
+    @strawberry.field
+    def group_leader_id(self) -> UserType:
+        return self.group_leader_id
+
+    @strawberry.field
+    def users(self) -> List[UserType]:
+        return self.users.all()
 
 @strawberry.type
 class ItemType:
@@ -285,7 +293,9 @@ class UserService:
     def get_receipts_by_user(user_id: UUID) -> List[Receipt]:
         try:
             user = User.objects.get(user_id=user_id)
-            receipts = Receipt.objects.filter(group_leader_id=user)
+            receipts = Receipt.objects.filter(
+                Q(group_leader_id=user) | Q(users=user)
+            ).distinct()
             return receipts
         except User.DoesNotExist:
             raise ValidationError(f"User {user_id} not found")

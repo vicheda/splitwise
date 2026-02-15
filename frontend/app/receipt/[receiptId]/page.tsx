@@ -1,5 +1,6 @@
 "use client";
 
+import { use } from "react";
 import ReceiptDetails from "@/components/organisms/ReceiptDetails";
 import Link from "next/link";
 import { useQuery } from "@apollo/client/react";
@@ -19,10 +20,10 @@ type ReceiptItemsQuery = {
 export default function ReceiptDetailsPage({
     params,
 }: {
-    params: { receiptId: string };
+    params: Promise<{ receiptId: string }>;
 }) {
     // retrieve receipt id from the path parameter
-    const { receiptId } = params;
+    const { receiptId } = use(params);
 
     // retrieve receipt details and items from queries
     const receiptQuery = useQuery<ReceiptQuery>(GET_RECEIPT, {
@@ -42,6 +43,8 @@ export default function ReceiptDetailsPage({
 
     // in case of error, temporary until we decide how to handle this 
     if (receiptQuery.error || itemsQuery.error) {
+        console.log(receiptQuery.error)
+        console.log(itemsQuery.error)
         return <p>Error loading receipt details.</p>;
     }
 
