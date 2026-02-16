@@ -28,10 +28,135 @@ The responsibilities of each component of the app is shown below: <br>
 ## Data Model (Schema)
 
 ### | User Type
-The `User` 
+The `User` Type represents a user of the app. A `User` can be either a Group Leader or a member of the group. This type has the following attributes:
+- user_id
+- name  
+
+### | Receipt Type
+
+The `Receipt` Type represents a receipt that has been uploaded and simulates a group. `Receipt` has a <u>Many-to-Many relationship</u> with `User` and a <u>One-to-Many Relationship</u> with `Item`. This type has the following attributes:
+- receipt_id
+- name
+- subtotal
+- tax
+- tip
+- receipt_image_url
+
+### | Item Type
+The `Item` Type represents an individual item in a receipt. Each item is linked to one receipt, but can be claimed by many users. The claim is represented in the `Claim` Type. This type has the following attributes:
+- item_id
+- receipt_id
+- name
+- price
+
+### | Claims Type
+The `Claim` Type represents a claim that a user has on an item. This relationship allows for multiple users to claim fractional shares of an item. `Claim` essentially links `User` and `Item` together. This type has the following attributes:
+- claim_id
+- item_id
+- user_id
 
 ## API Design
+**Endpoint**: `POST /graphql`
+
+**Queries**
+- `getReceipt(receiptId: UUID)` -> Retrieves all of the receipt details when given the receipt_id
+- `getReceiptItems(receiptId: UUID)` -> Retrieves all items that are associated with the receipt_id when given the receipt_id as an input
+- `getReceiptsByUser(userId: UUID)` -> Retrieves the groups/receipts that the user is in (either as a group member or leader)
+
+**Mutations**
+- `createReceipt(groupLeaderId: UUID, name: str, items: [ItemInput!], subtotal: float, tax: float, tip: float, receiptImageUrl: str)` -> creates a receipt when given the group_leader_id, name of the receipt, items in the receipt, tax, tip, and receiptImageUrl; subtotal is calculated from the list of Items given
+- `updateReceipt (receiptId: UUID, name: str, users: [UUID!])` -> updates the name of the receipt or users that are part of the group
+- `deleteReceipt(receiptId: $receiptId)` -> deletes receipt using receipt_id
+
+**<Design Explanations:**
+<ol>
+    <li> Simple Actions - We use standard REST endpoints to access the create and edit pages.
+    <li> Nested Data - GraphQL queries allow us to query nested data in one request rather than multiple requests, which reduces latency.
+    <li> Realtime Updates - Our plan is to use WebSockets to simulate realtime updates that users are making on the app. An example would be multiple users can claim an item simultaneously, which means that users should be able to join a session and collaboratively make updates through an open socket.
+</ol>
+
+**Code for Queries**:
+```
+query {
+    getReceipt(receiptId: $receiptId) {
+      receiptId
+      name
+      subtotal
+      tax
+      tip
+      receiptImageUrl
+      groupLeaderId {
+        userId
+        name
+      }
+      users {
+        userId
+        name
+      }
+    }
+    getReceiptItems(receiptId: $receiptId) {
+      itemId
+      name
+      price
+    }
+    getReceiptsByUser(userId: $userId) {
+      receiptId
+      name
+      subtotal
+      tax
+      tip
+      receiptImageUrl
+      groupLeaderId {
+        userId
+        name
+      }
+      users {
+        userId
+        name
+      }
+    }
+}
+```
+
+**Code for Mutations**:
+```
+mutation {
+    createReceipt(groupLeaderId: UUID, name: str, items: [ItemInput!], subtotal: float, tax: float, tip: float, receiptImageUrl: str) {
+            receiptId
+            name
+            items {
+                itemId
+                name
+                price
+            }
+            subtotal
+            tax
+            tip
+            receiptImageUrl
+            groupLeaderId {
+                userId
+                name
+            }
+            users {
+                userId
+                name
+            }
+        }
+    updateReceipt (receiptId: UUID, name: str, users: [UUID!]) {
+            receiptId
+            name
+            users {
+                userId
+                name
+            }
+        }
+    deleteReceipt(receiptId: UUID)
+}
+```
 
 ## Failure Scenarios
+- Race Conditions
+- Network Failure
+- ?
 
 
