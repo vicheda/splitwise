@@ -23,7 +23,7 @@ export const GET_RECEIPT = gql`
 
 export const GET_RECEIPT_ITEMS = gql`
   query GetReceiptItems($receiptId: UUID!) {
-    GetReceiptItems(receiptId: $receiptId) {
+    getReceiptItems(receiptId: $receiptId) {
       itemId
       name
       price

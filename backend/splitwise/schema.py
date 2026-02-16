@@ -1,9 +1,9 @@
 import strawberry
+from typing import List
 from uuid import UUID
-from decimal import Decimal
 from .models import User, Receipt, Item, Claims
-from .service import ReceiptService, UserService, ItemService, ClaimService, UserType, ReceiptType, ItemType, ClaimType
-
+from .service import ReceiptService, UserService, ItemService, ClaimService, UserType, ReceiptType, ItemType, ClaimType, ItemInput
+from decimal import Decimal
 @strawberry.type
 class Query:
     # Read functions - receipt, items, user
@@ -13,7 +13,7 @@ class Query:
     
     @strawberry.field
     def get_receipts_by_user(self, user_id: UUID) -> list[ReceiptType]:
-        return UserService.get_receipts_for_user(user_id)
+        return UserService.get_receipts_by_user(user_id)
     
     @strawberry.field
     def get_receipt_items(self, receipt_id: UUID) -> list[ItemType]:
@@ -37,13 +37,34 @@ class Mutation:
         return UserService.create_user(name)
     
     @strawberry.field
-    def create_receipt(self, group_leader_id: UUID, tax: Decimal, tip: Decimal) -> ReceiptType:
-        return ReceiptService.create_receipt(group_leader_id, tax, tip)
+    def create_receipt(self, group_leader_id: UUID, name: str, items: List[ItemInput], subtotal: float, tax: float, tip: float, receipt_image_url: str) -> ReceiptType:
+        return ReceiptService.create_receipt(group_leader_id, name, items, subtotal, tax, tip, receipt_image_url)
     
     # Update functions - person, receipt, item, claim?
     @strawberry.field
     def update_user(self, user_id: UUID, name: str) -> UserType:
         return UserService.update_user(user_id, name)
+    
+    @strawberry.field
+    def update_receipt(
+        self,
+        receipt_id: UUID,
+        name: str | None = None,
+        users: list[UUID] | None = None, 
+        subtotal: Decimal | None = None,
+        tax: Decimal | None = None,
+        tip: Decimal | None = None,
+        receipt_image_url: str | None = None,
+    ) -> ReceiptType:
+        return ReceiptService.update_receipt(
+            receipt_id=receipt_id,
+            name=name,
+            users=users,
+            subtotal=subtotal,
+            tax=tax,
+            tip=tip,
+            receipt_image_url=receipt_image_url,
+        )
     
     @strawberry.field
     def update_claim(self, claim_id: UUID, item_id: UUID, user_id: UUID) -> ClaimType:

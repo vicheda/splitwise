@@ -19,7 +19,7 @@ export function Button({
   
   const variants = {
     primary: "bg-[#5c4033] !text-white hover:brightness-110 shadow-sm",
-    secondary: "bg-transparent border-2 border-[var(--border-color)] !text-white hover:bg-[var(--border-color)]",
+    secondary: "bg-transparent border-2 border-[var(--border-color)] text-[var(--text-color)]",
     danger: "bg-red-100 text-red-600 hover:bg-red-200"
   };
 
@@ -27,7 +27,7 @@ export function Button({
     <button 
       type={type} 
       onClick={onClick} 
-      className={`px-6 py-2.5 rounded-full font-bold transition-all active:scale-95 ${variants[variant]} ${className}`}
+      className={`px-5 py-2 rounded-md font-semibold transition-all active:scale-95 ${variants[variant]} ${className}`}
     >
       {children}
     </button>

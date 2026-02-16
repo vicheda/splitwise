@@ -8,6 +8,24 @@ from typing import List
 from .models import User, Receipt, Item, Claims
 from decimal import Decimal
 
+@strawberry.input
+class ItemInput:
+    name: str
+    price: Decimal
+
+@strawberry.type
+class ClaimType:
+    claim_id: str
+    item_id: str
+    user_id: str
+
+@strawberry.type
+class ItemType:
+    item_id: str
+    receipt_id: str
+    name: str
+    price: Decimal
+
 @strawberry.type
 class UserType:
     user_id: str
@@ -25,6 +43,11 @@ class ReceiptType:
     receipt_image_url: str
 
     @strawberry.field
+    def items(self) -> List[ItemType]:
+        # This fetches the items linked to this receipt instance
+        return Item.objects.filter(receipt_id=self.receipt_id)
+
+    @strawberry.field
     def group_leader_id(self) -> UserType:
         return self.group_leader_id
 
@@ -32,18 +55,6 @@ class ReceiptType:
     def users(self) -> List[UserType]:
         return self.users.all()
 
-@strawberry.type
-class ItemType:
-    item_id: str
-    receipt_id: str
-    name: str
-    price: Decimal
-
-@strawberry.type
-class ClaimType:
-    claim_id: str
-    item_id: str
-    user_id: str
 
 class ReceiptService:
 
@@ -51,7 +62,7 @@ class ReceiptService:
     # input:
     # output: 
     @staticmethod
-    def create_receipt(group_leader_id: UUID, name: str, items: List[tuple[str, Decimal, int]], tax: Decimal, tip: Decimal, receipt_image_url: str) -> Receipt:
+    def create_receipt(group_leader_id: UUID, name: str, items: List[ItemInput], subtotal: Decimal, tax: Decimal, tip: Decimal, receipt_image_url: str) -> Receipt:
 
         # Check validity of inputs
         if tax < 0 or tip < 0:
@@ -68,7 +79,7 @@ class ReceiptService:
             # Create the receipt object (calculate subtotal after parsing items)
             receipt = Receipt.objects.create(group_leader_id = group_leader,
                                              name = name,
-                                             subtotal = 0,
+                                             subtotal = subtotal,
                                              tax = tax,
                                              tip = tip,
                                              receipt_image_url = receipt_image_url)
@@ -79,18 +90,22 @@ class ReceiptService:
             
             # Create items and calculate subtotal
             subtotal_tracker = 0
-            for name, price, quantity in items:
+            for item_data in items:
+
+                name = item_data.name
+                price = item_data.price
+                # quantity = item_data.quantity
 
                 if price < 0:
                     raise ValidationError(f"Item '{name}' has negative price.")
-                if quantity <= 0:
-                    raise ValidationError(f"Item '{name}' must have quantity > 0.")
+                # if quantity <= 0:
+                #     raise ValidationError(f"Item '{name}' must have quantity > 0.")
                 
                 # Create each item and track the subtotal
-                for i in range(quantity):
-                    ItemService.create_item(receipt_id, name, price)
-                    subtotal_tracker += price
-
+                # for i in range(quantity):
+                #     ItemService.create_item(receipt_id, name, price)
+                #     subtotal_tracker += price
+                ItemService.create_item(receipt_id, name, price)
             # Update the subtotal of the receipt
             receipt.subtotal = subtotal_tracker
             receipt.save()
@@ -104,11 +119,15 @@ class ReceiptService:
     # note: only update the fields that are not None
     # i.e. update_receipt(receipt_id, name="New Name") will only update the name of the receipt, and keep the other fields unchanged
     @staticmethod
-    def update_receipt(receipt_id: UUID, name: str = None, subtotal: Decimal = None, tax: Decimal = None, tip: Decimal = None, receipt_image_url: str = None) -> Receipt:
+    def update_receipt(receipt_id: UUID, name: str = None, users: List[UUID] = None, subtotal: Decimal = None, tax: Decimal = None, tip: Decimal = None, receipt_image_url: str = None) -> Receipt:
         try:
             receipt = Receipt.objects.get(receipt_id=receipt_id)
             if name is not None:
                 receipt.name = name
+            if users is not None:
+                receipt.users.set(
+                    User.objects.filter(user_id__in=users)
+                )
             if subtotal is not None:
                 receipt.subtotal = subtotal
             if tax is not None:
