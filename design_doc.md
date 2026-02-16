@@ -155,8 +155,27 @@ mutation {
 ```
 
 ## Failure Scenarios
-- Race Conditions
-- Network Failure
-- ?
+1. Concurrent Receipt Updates (Race Condition)
+- Description: Two users update the receipt at almost the same exact time (ex. both change the name of the receipt)
+- Implication: The second write would overwrite the first one and different clients could potentially show different receipt names/users until they refresh. 
+- Recovery:
+  - Add an optimistic field on `Receipt` like a timestamp indicating when it was updated and require clients to send it with `update_receipt`
+  - Re-fetch the latest receipt after any conflict and prompt the user to reapply their change on top of the newest state
+
+2. Network Failure During Mutation (Network Failure)
+- Description: The group leader submits a receipt or a claim mutation but their connection drops before they receive a response. 
+- Implication: The client doesn't know if the mutation succeeded or the request never reached the server. If the user ends up retrying blindly, they could accidentally create duplicates or end up with UI state that doesn't match the DB.
+- Recovery:
+  - Treat the database as the single source of truth and re-fetch the items after any timeout
+  - Send a unique request ID with create receipt requests, so if the same request is tried again, the existing receipt will be returned instead of creating a new one
+  - Make sure claim mutations are validated server-side so retries can fail safely instead of corrupting the state
+
+3. User disconnects in the middle of session (Session Abandonment)
+- Description: A user disconnects in the middle of a session, maybe due to faulty network or their browser crashes, while claims are still being made. 
+- Implication: The disconnected user's UI becomes stale and they may think that they claimed something that didn't persist. When other users finish claiming their items, when the user comes back their owed amount might be different from before they left. Also, if they claimed an item but don't come back, the group needs a way to remove their claims. 
+- Recovery:
+  - Persist all claims and group membership in Postgres so that the session state can survive disconnects
+  - After reconnecting, the client re-fetches `Get_Receipt`, `Get_Items`, and the user's claims to resync from the database
+  - Add a group leader override feature to remove a user's claims if they abandon the session before finishing, so the group doesn't get stuck with claims that won't be resolved
 
 
