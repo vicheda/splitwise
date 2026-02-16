@@ -25,6 +25,13 @@ The responsibilities of each component of the app is shown below: <br>
 
 <img src="documentation_files/milestone_1/Diagram_2.png" width=700><br>
 
+### | Sequence Diagram
+Here are the 2 sequence diagrams for our app: <br>
+
+<img src="documentation_files/milestone_1/Diagram_3.png" width=700><br>
+
+<img src="documentation_files/milestone_1/Diagram_4.png" width=700><br>
+
 ## Data Model (Schema)
 
 ### | User Type
@@ -177,5 +184,4 @@ mutation {
   - Persist all claims and group membership in Postgres so that the session state can survive disconnects
   - After reconnecting, the client re-fetches `Get_Receipt`, `Get_Items`, and the user's claims to resync from the database
   - Add a group leader override feature to remove a user's claims if they abandon the session before finishing, so the group doesn't get stuck with claims that won't be resolved
-
 
