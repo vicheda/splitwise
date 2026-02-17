@@ -1,0 +1,19 @@
+Dependencies:
+-------------------------------------------------------------------------------
+The command to install all the dependencies for this is shown below:
+>   pip install pytesseract opencv-python pillow
+>   pip install matplotlib
+
+OCR Engine Setup (Windows):
+-------------------------------------------------------------------------------
+If working with windows, you need to install the OCR enging manually. This can
+be done by going to https://github.com/UB-Mannheim/tesseract/wiki.
+
+Install `tesseract-ocr-w64-setup-5.5.0.20241111.exe`.
+- Just use the default installation path. Otherwise you need to edit the code.
+
+
+OCR Engine Setup (Mac):
+-------------------------------------------------------------------------------
+If working on MacOS, run the following command in your terminal:
+>   brew install tesseract
