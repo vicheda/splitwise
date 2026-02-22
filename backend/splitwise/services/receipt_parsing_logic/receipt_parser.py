@@ -3,6 +3,9 @@ import cv2
 import platform
 import pytesseract
 
+import sys
+import json
+
 def configure_tesseract():
     """
     **Purpose**
@@ -92,3 +95,15 @@ def scan_receipt(image_path: str):
 
 # text, totals, items = scan_receipt("test_images/Receipt_3.jpg")
 #print(items)
+
+if __name__ == "__main__":
+    if len(sys.argv) < 2:
+        print("Error: No image path provided.")
+        sys.exit(1)
+    image_path = sys.argv[1]
+    text, totals, items = scan_receipt(image_path)
+    print(json.dumps({
+        "text": text,
+        "totals": totals,
+        "items": items
+    }))

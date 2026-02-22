@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect} from "react";
 import Link from "next/link";
 import { useMutation } from "@apollo/client/react";
 import {useRouter} from "next/navigation";
@@ -8,110 +8,151 @@ import { CREATE_RECEIPT } from "@/graphql/mutations/receipt";
 import { GET_RECEIPTS_BY_USER } from "@/graphql/queries/receipt";
 import { FormField } from "@/components/molecules/form-field";
 import { Button } from "@/components/atoms/button";
-import { Receipt } from "@/types/Receipt";
 import { Item } from "@/types/Item";
 
-export default function CreateReceiptPage() {
+// each OCR item that allows user to edit details and confirm or discard
+function OcrItemCard({
+    item,
+    onAdd,
+    onDiscard,
+}: {
+    item: Item;
+    onAdd: (item: Item) => void;
+    onDiscard: () => void;
+}) {
+    const [name, setName] = useState(item.name);
+    const [price, setPrice] = useState(item.price.toString());
+
+    return (
+        <div>
+            <p>Scanned — review &amp; confirm</p>
+            <FormField
+                label="Item Name"
+                value={name}
+                onChange={setName}
+                type="input"
+                placeholder="Item name"
+                id={`ocr-name-${item.name}`}
+            />
+            <FormField
+                label="Price"
+                value={price}
+                onChange={setPrice}
+                type="input"
+                placeholder="0.00"
+                id={`ocr-price-${item.name}`}
+            />
+            <div>
+                <Button
+                    variant="primary"
+                    onClick={() => onAdd({ name, price: parseFloat(price) })}
+                >
+                    Add Item
+                </Button>
+                <Button variant="danger" onClick={onDiscard}>
+                    Discard
+                </Button>
+            </div>
+        </div>
+    );
+}
+
+export default function CreateReceiptDetailsPage() {
     const router = useRouter();
+    const [name, setName] = useState("");
     const [subtotal, setSubtotal] = useState("");
     const [tax, setTax] = useState("");
     const [tip, setTip] = useState("");
-    const [name, setName] = useState("");
-    const [items, setItems] = useState<Item[]>([]);
 
     // state for adding items
+    const [confirmedItems, setConfirmedItems] = useState<Item[]>([]);
+    const [ocrItems, setOcrItems] = useState<Item[]>([]);
     const [itemName, setItemName] = useState("");
     const [itemPrice, setItemPrice] = useState("");
+
+    // prefill form if coming from upload with OCR data
+    useEffect(() => {
+        const raw = sessionStorage.getItem("receiptDraft");
+        if (!raw) return;
+        const draft = JSON.parse(raw);
+        if (draft.name) setName(draft.name);
+        if (draft.totals?.subtotal) setSubtotal(String(draft.totals.subtotal));
+        if (draft.totals?.tax) setTax(String(draft.totals.tax));
+        if (draft.items?.length) setOcrItems(draft.items);
+        sessionStorage.removeItem("receiptDraft");
+    }, []);
+    
+    const handleOcrAdd = (item: Item, index: number) => {
+        setConfirmedItems((prev) => [...prev, item]);
+        setOcrItems((prev) => prev.filter((_, i) => i !== index));
+    };
+
+    const handleOcrDiscard = (index: number) => {
+        setOcrItems((prev) => prev.filter((_, i) => i !== index));
+    };
+
+    const handleManualAdd = () => {
+        if (!itemName || !itemPrice) return;
+        setConfirmedItems((prev) => [...prev, { name: itemName, price: parseFloat(itemPrice) }]);
+        setItemName("");
+        setItemPrice("");
+    };
+
+    const handleRemoveConfirmed = (index: number) => {
+        setConfirmedItems((prev) => prev.filter((_, i) => i !== index));
+    };
 
     type CreateReceiptVars = {
         groupLeaderId: string;
         name: string;
-        items: Item[]; // For simplicity, we're not adding items during receipt creation in this example
+        items: Item[];
         subtotal: number;
         tax: number;
         tip: number;
         receiptImageUrl: string;
     };
-
     type CreateReceiptResult = {
-        createReceipt: {
-            id: string;
-            name: string;
-        };
+        createReceipt: {id: string;name: string };
     };
 
-    const handleAddItem = () => {
-        if (!itemName || !itemPrice) return;
-        const newItem: Item = {
-            name: itemName,
-            price: parseFloat(itemPrice),
-        };
-        setItems([...items, newItem]);
-        setItemName("");
-        setItemPrice("");
-    };
-
-    const handleRemoveItem = (index: number) => {
-        const updatedItems = items.filter((_, i) => i !== index);
-        setItems(updatedItems);
-    };
-    // receipt creation mutation
-    const [createReceipt, { data, loading, error }] = useMutation<CreateReceiptResult, CreateReceiptVars>(CREATE_RECEIPT,
+    const [createReceipt, { loading, error }] = useMutation<CreateReceiptResult, CreateReceiptVars>(
+        CREATE_RECEIPT,
         {
-            refetchQueries: [
-                {
-                    query: GET_RECEIPTS_BY_USER,
-                    variables: { userId: "80f6cc81-aec4-47ae-9227-83f79d2f8ab6" }
-                }
-            ],
+            refetchQueries: [{ query: GET_RECEIPTS_BY_USER, variables: { userId: "80f6cc81-aec4-47ae-9227-83f79d2f8ab6" } }],
             awaitRefetchQueries: true,
         }
     );
 
     const handleCreate = async () => {
         try {
-            const groupLeaderId = "80f6cc81-aec4-47ae-9227-83f79d2f8ab6";
-            const response = await createReceipt({
+            await createReceipt({
                 variables: {
-                    groupLeaderId,
+                    groupLeaderId: "80f6cc81-aec4-47ae-9227-83f79d2f8ab6",
                     name,
-                    // items: [], // For simplicity, we're not adding items during receipt creation in this example
-                    items: items.map((item) => ({
-                        // id is generated by backend
-                        name: item.name,
-                        price: item.price
-                    })),
-                    subtotal: parseFloat(subtotal),
-                    tax: parseFloat(tax),
-                    tip: parseFloat(tip),
-                    receiptImageUrl: "https://example.com/receipt.jpg" // Placeholder image URL
-                }
+                    items: confirmedItems.map(({ name, price }) => ({ name, price })),
+                    subtotal: parseFloat(subtotal) || 0,
+                    tax: parseFloat(tax) || 0,
+                    tip: parseFloat(tip) || 0,
+                    receiptImageUrl: "https://example.com/receipt.jpg",
+                },
             });
-            console.log("Receipt created:", response.data?.createReceipt);
-            // redirect
             router.push('/');
         } catch (err) {
             console.error("Error creating receipt:", err);
         }
     };
-    
+
     return (
-        <div className="create-receipt-page">
-            <Link href="/">Go back</Link>
-            <FormField
-                label="Create Receipt"
-                value={name}
-                onChange={setName}
-                type="input"
-                placeholder="Enter receipt name"
-                id="receipt-name"
-            />
+        <div className="upload-receipt-page">
+            <Link href="/receipt/create">Go back</Link>
+            <h1>Receipt Details</h1>
+            
             <FormField
                 label="Subtotal"
                 value={subtotal}
                 onChange={setSubtotal}
                 type="input"
-                placeholder="Enter subtotal amount"
+                placeholder="0.00"
                 id="receipt-subtotal"
             />
             <FormField
@@ -119,7 +160,7 @@ export default function CreateReceiptPage() {
                 value={tax}
                 onChange={setTax}
                 type="input"
-                placeholder="Enter tax amount"
+                placeholder="0.00"
                 id="receipt-tax"
             />
             <FormField
@@ -127,11 +168,27 @@ export default function CreateReceiptPage() {
                 value={tip}
                 onChange={setTip}
                 type="input"
-                placeholder="Enter tip amount"
+                placeholder="0.00"
                 id="receipt-tip"
             />
 
             {/* add items */}
+            {ocrItems.length > 0 && (
+                <section className="ocr-items-section">
+                    <h2>Review Scanned Items ({ocrItems.length} remaining)</h2>
+                    <div>
+                        {ocrItems.map((item, i) => (
+                            <OcrItemCard
+                                key={i}
+                                item={item}
+                                onAdd={(edited) => handleOcrAdd(edited, i)}
+                                onDiscard={() => handleOcrDiscard(i)}
+                            />
+                        ))}
+                    </div>
+                </section>
+            )}
+
             <section className="add-items-section">
                 <h2>Add Items</h2>
                 <FormField
@@ -150,23 +207,30 @@ export default function CreateReceiptPage() {
                     placeholder="Enter item price"
                     id="item-price"
                 />
-                <Button variant="secondary"onClick={handleAddItem}>Add Item</Button>
-
-                {/* list of added items */}
-                <ul>
-                    {items.map((item, index) => (
-                        <li key={index}>
-                            <span>{item.name} - ${item.price.toFixed(2)}</span>
-                            <Button variant="danger" onClick={() => handleRemoveItem(index)}>Remove</Button>
-                        </li>
-                    ))}
-                </ul>
+                <Button variant="secondary" onClick={handleManualAdd}>Add Item</Button>
             </section>
+
+            {/* list of added items */}
+            {confirmedItems.length > 0 && (
+                <section className="confirmed-items-section">
+                    <h2> Confirmed Items ({confirmedItems.length})</h2>
+                    <ul>
+                        {confirmedItems.map((item, index) => (
+                            <li key={index}>
+                                <span>{item.name}-${item.price.toFixed(2)}</span>
+                                <Button variant="danger" onClick={() => handleRemoveConfirmed(index)}>Remove</Button>
+                            </li>
+                        ))}
+                    </ul>
+                </section>
+            )}
             
-            <Button variant="primary" onClick={handleCreate}>
-                {loading ? "Creating..." : "Create Receipt"}
-            </Button>
-            {error && <p>Error creating receipt: {error.message}</p>}
+            <div className="actions">
+                <Button variant="primary" onClick={handleCreate}>
+                    {loading ? "Creating..." : "Create Receipt"}
+                </Button>
+                {error && <p>Error creating receipt: {error.message}</p>}
+            </div>
         </div>
     );
 }
