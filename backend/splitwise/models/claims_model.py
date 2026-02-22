@@ -1,7 +1,7 @@
 import uuid
 from django.db import models
-from item_model import Item
-from user_model import User
+from .item_model import Item
+from .user_model import User
 
 class Claims(models.Model):
     claim_id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)

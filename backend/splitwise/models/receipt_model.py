@@ -1,6 +1,6 @@
 import uuid
 from django.db import models
-from user_model import User
+from .user_model import User
 
 class Receipt(models.Model):
     receipt_id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)

@@ -1,9 +1,18 @@
 import strawberry
 from typing import List
 from uuid import UUID
-from .models import User, Receipt, Item, Claims
-from .service import ReceiptService, UserService, ItemService, ClaimService, UserType, ReceiptType, ItemType, ClaimType, ItemInput
+#from .models import Receipt, Item, Claims
+from .service import ReceiptService, ItemService, ClaimService, ReceiptType, ItemType, ClaimType, ItemInput
 from decimal import Decimal
+
+# linking from the actual folders for organization
+
+from .graphql.types.user_type import UserType
+from .models.user_model import User
+from .models.receipt_model import Receipt
+from .models.item_model import Item
+from .models.claims_model import Claims
+
 @strawberry.type
 class Query:
     # Read functions - receipt, items, user
