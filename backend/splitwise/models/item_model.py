@@ -1,5 +1,7 @@
 import uuid
 from django.db import models
+
+# New linking for organization
 from .receipt_model import Receipt
 
 class Item(models.Model):

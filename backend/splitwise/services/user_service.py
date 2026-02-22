@@ -9,8 +9,8 @@ from django.core.exceptions import ValidationError
 # from graphql.inputs import ItemInput
 # from models import *
 # from services import ItemService
-from models.user_model import User
-from models.receipt_model import Receipt
+from ..models.user_model import User
+from ..models.receipt_model import Receipt
 
 class UserService:
     # update user
