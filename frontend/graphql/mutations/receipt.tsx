@@ -1,8 +1,8 @@
 import { gql } from '@apollo/client';
 
 export const CREATE_RECEIPT = gql`
-    mutation CreateReceipt($groupLeaderId: UUID!, $name: String!, $items: [ItemInput!]!, $subtotal: Float!, $tax: Float!, $tip: Float!, $receiptImageUrl: String!) {
-        createReceipt(groupLeaderId: $groupLeaderId, name: $name, items: $items, subtotal: $subtotal, tax: $tax, tip: $tip, receiptImageUrl: $receiptImageUrl) {
+    mutation CreateReceipt($groupLeaderId: UUID!, $name: String!, $items: [ItemInput!]!, $participants: [ParticipantInput!]!, $subtotal: Float!, $tax: Float!, $tip: Float!, $receiptImageUrl: String!) {
+        createReceipt(groupLeaderId: $groupLeaderId, name: $name, items: $items, participants: $participants, subtotal: $subtotal, tax: $tax, tip: $tip, receiptImageUrl: $receiptImageUrl) {
             receiptId
             name
             items {

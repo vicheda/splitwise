@@ -19,6 +19,10 @@ class ClaimType:
     item_id: str
     user_id: str
 
+@strawberry.input
+class ParticipantInput:
+    name: str
+
 @strawberry.type
 class ItemType:
     item_id: str
@@ -55,14 +59,13 @@ class ReceiptType:
     def users(self) -> List[UserType]:
         return self.users.all()
 
-
 class ReceiptService:
 
     # create receipt
     # input:
     # output: 
     @staticmethod
-    def create_receipt(group_leader_id: UUID, name: str, items: List[ItemInput], subtotal: Decimal, tax: Decimal, tip: Decimal, receipt_image_url: str) -> Receipt:
+    def create_receipt(group_leader_id: UUID, name: str, items: List[ItemInput], participants: List[ParticipantInput], subtotal: Decimal, tax: Decimal, tip: Decimal, receipt_image_url: str) -> Receipt:
 
         # Check validity of inputs
         if tax < 0 or tip < 0:
@@ -88,24 +91,20 @@ class ReceiptService:
             # Add leader to receipt
             ReceiptService.add_user_to_receipt(receipt_id, group_leader_id)
             
+            # Create and add participants to receipt
+            for participant in participants:
+                user = User.objects.create(name=participant.name)
+                ReceiptService.add_user_to_receipt(receipt_id, user.user_id)    
+            
             # Create items and calculate subtotal
             subtotal_tracker = 0
             for item_data in items:
-
                 name = item_data.name
                 price = item_data.price
-                # quantity = item_data.quantity
-
                 if price < 0:
                     raise ValidationError(f"Item '{name}' has negative price.")
-                # if quantity <= 0:
-                #     raise ValidationError(f"Item '{name}' must have quantity > 0.")
-                
-                # Create each item and track the subtotal
-                # for i in range(quantity):
-                #     ItemService.create_item(receipt_id, name, price)
-                #     subtotal_tracker += price
                 ItemService.create_item(receipt_id, name, price)
+                subtotal_tracker += price
             # Update the subtotal of the receipt
             receipt.subtotal = subtotal_tracker
             receipt.save()
@@ -334,6 +333,16 @@ class UserService:
             return user
         except Exception:
             raise ValidationError(f"Error creating user {name}")
+    
+    # get or create user (used for creating participants when creating a receipt)
+    # input: name (all users must have unique names)
+    # output: user object
+    @staticmethod
+    def get_or_create_user(name: str) -> User:
+        if len(name) == 0:
+            raise ValidationError("Input name... it cannot be empty.")
+        user, created = User.objects.get_or_create(name=name)
+        return user
 
 class ClaimService:
     # update claim
