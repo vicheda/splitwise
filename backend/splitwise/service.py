@@ -88,28 +88,19 @@ class ReceiptService:
             # Add leader to receipt
             ReceiptService.add_user_to_receipt(receipt_id, group_leader_id)
             
-            # Create items and calculate subtotal
-            subtotal_tracker = 0
+            # Create items; subtotal comes from user input
             for item_data in items:
 
-                name = item_data.name
+                item_name = item_data.name
                 price = item_data.price
                 # quantity = item_data.quantity
 
                 if price < 0:
-                    raise ValidationError(f"Item '{name}' has negative price.")
-                # if quantity <= 0:
-                #     raise ValidationError(f"Item '{name}' must have quantity > 0.")
-                
-                # Create each item and track the subtotal
-                # for i in range(quantity):
-                #     ItemService.create_item(receipt_id, name, price)
-                #     subtotal_tracker += price
+                    raise ValidationError(f"Item '{item_name}' has negative price.")
                 ItemService.create_item(receipt_id, name, price)
-            # Update the subtotal of the receipt
-            receipt.subtotal = subtotal_tracker
+            # Keep the user-provided subtotal
+            receipt.subtotal = subtotal
             receipt.save()
-
             return receipt
 
     # update receipt info
