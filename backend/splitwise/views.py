@@ -12,7 +12,7 @@ from .services.receipt_parsing_logic.receipt_parser import scan_receipt
 
 @csrf_exempt
 def scan_receipt_view(request):
-    file = request.FILES.get('receipt_image')
+    file = request.FILES.get('receiptImage')
     if not file:
         return JsonResponse({'error': 'No file uploaded'}, status=400)
     

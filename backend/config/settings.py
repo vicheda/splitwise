@@ -36,6 +36,18 @@ ALLOWED_HOSTS = []
 
 # Application definition
 
+
+MIDDLEWARE = [
+    "corsheaders.middleware.CorsMiddleware",  # must be at the TOP
+    "django.middleware.common.CommonMiddleware",
+    ...
+]
+
+# Allow your frontend during development
+CORS_ALLOWED_ORIGINS = [
+    "http://localhost:3000",
+]
+
 INSTALLED_APPS = [
     "django.contrib.admin",
     "django.contrib.auth",
@@ -48,10 +60,12 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    "corsheaders.middleware.CorsMiddleware",  # must be at the TOP
+    "django.middleware.common.CommonMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
-    "corsheaders.middleware.CorsMiddleware",
-    "django.middleware.common.CommonMiddleware",
+    #"corsheaders.middleware.CorsMiddleware",
+    #"django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",

@@ -37,7 +37,7 @@ export default function CreateReceiptPage() {
             const formData = new FormData();
             formData.append("receiptImage", file);
 
-            const response = await fetch("/scan/", {
+            const response = await fetch("http://localhost:8000/scan/", {
                 method: "POST",
                 body: formData,
             });
@@ -50,7 +50,7 @@ export default function CreateReceiptPage() {
             proceedToDetails(ocrData);
         } catch (err) {
             setError("Failed to process receipt image. Please try again or enter details manually.");
-            proceedToDetails(); // without OCR data, allow manual entry
+            // proceedToDetails(); // without OCR data, allow manual entry
         } finally {
             setLoading(false);
         }
