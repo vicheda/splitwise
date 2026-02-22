@@ -162,7 +162,7 @@ export default function CreateReceiptPage() {
                     ))}
                 </ul>
             </section>
-
+            
             <Button variant="primary" onClick={handleCreate}>
                 {loading ? "Creating..." : "Create Receipt"}
             </Button>
