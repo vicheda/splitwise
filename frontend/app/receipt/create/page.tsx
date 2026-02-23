@@ -72,7 +72,6 @@ export default function CreateReceiptPage() {
             
             <div className="actions">
                 <label className={!name.trim() ? "opacity-50 pointer-events-none" : ""}>
-                    {/* hide file input */}
                     <input 
                         ref={fileInputRef}
                         type="file"
@@ -81,7 +80,11 @@ export default function CreateReceiptPage() {
                         className="hidden"
                         disabled={!name.trim() || loading}
                     />
-                    <Button variant="secondary" onClick ={() => fileInputRef.current?.click()}>
+                    <Button 
+                        variant="secondary" 
+                        type="button"
+                        onClick={() => fileInputRef.current?.click()}
+                    >
                         {loading ? "Processing..." : "Upload Receipt Image"}
                     </Button>
                 </label>

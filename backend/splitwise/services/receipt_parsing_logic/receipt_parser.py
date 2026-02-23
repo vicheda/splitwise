@@ -85,6 +85,7 @@ def extract_items(text: str):
     return items
 
 def scan_receipt(image_path: str):
+    configure_tesseract()
     processed = preprocess_image(image_path)
     text = extract_text(processed)
 
@@ -100,6 +101,7 @@ if __name__ == "__main__":
     if len(sys.argv) < 2:
         print("Error: No image path provided.")
         sys.exit(1)
+    configure_tesseract()
     image_path = sys.argv[1]
     text, totals, items = scan_receipt(image_path)
     print(json.dumps({
