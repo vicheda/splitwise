@@ -45,7 +45,7 @@ function OcrItemCard({
             <div>
                 <Button
                     variant="primary"
-                    onClick={() => onAdd({ name, price: parseFloat(price) })}
+                    onClick={() => onAdd({ itemId: item.itemId, name, price: parseFloat(price) })}
                 >
                     Add Item
                 </Button>
@@ -70,6 +70,8 @@ export default function CreateReceiptDetailsPage() {
     const [itemName, setItemName] = useState("");
     const [itemPrice, setItemPrice] = useState("");
 
+    console.log(ocrItems);
+
     // prefill form if coming from upload with OCR data
     useEffect(() => {
         const raw = sessionStorage.getItem("receiptDraft");
@@ -78,17 +80,24 @@ export default function CreateReceiptDetailsPage() {
         if (draft.name) setName(draft.name);
         if (draft.totals?.subtotal) setSubtotal(String(draft.totals.subtotal));
         if (draft.totals?.tax) setTax(String(draft.totals.tax));
-        if (draft.items?.length) setOcrItems(draft.items);
+        if (draft.items?.length) { // give each item a temporary ID to allow for accurate adding and discarding OCR items 
+            setOcrItems(
+                draft.items.map((item: Item) => ({
+                    ...item, 
+                    itemId: item.itemId ?? crypto.randomUUID(),
+                }))
+            );
+        }
         sessionStorage.removeItem("receiptDraft");
     }, []);
     
-    const handleOcrAdd = (item: Item, index: number) => {
+    const handleOcrAdd = (item: Item, itemId: string) => {
         setConfirmedItems((prev) => [...prev, item]);
-        setOcrItems((prev) => prev.filter((_, i) => i !== index));
+        setOcrItems((prev) => prev.filter((i) => i.itemId !== itemId));
     };
 
-    const handleOcrDiscard = (index: number) => {
-        setOcrItems((prev) => prev.filter((_, i) => i !== index));
+    const handleOcrDiscard = (itemId: string) => {
+        setOcrItems((prev) => prev.filter((i) => i.itemId !== itemId));
     };
 
     const handleManualAdd = () => {
@@ -98,8 +107,8 @@ export default function CreateReceiptDetailsPage() {
         setItemPrice("");
     };
 
-    const handleRemoveConfirmed = (index: number) => {
-        setConfirmedItems((prev) => prev.filter((_, i) => i !== index));
+    const handleRemoveConfirmed = (itemId: string) => {
+        setConfirmedItems((prev) => prev.filter((i) => i.itemId !== itemId));
     };
 
     type CreateReceiptVars = {
@@ -177,12 +186,12 @@ export default function CreateReceiptDetailsPage() {
                 <section className="ocr-items-section">
                     <h2>Review Scanned Items ({ocrItems.length} remaining)</h2>
                     <div>
-                        {ocrItems.map((item, i) => (
+                        {ocrItems.map((item) => (
                             <OcrItemCard
-                                key={i}
+                                key={item.itemId}
                                 item={item}
-                                onAdd={(edited) => handleOcrAdd(edited, i)}
-                                onDiscard={() => handleOcrDiscard(i)}
+                                onAdd={(edited) => handleOcrAdd(edited, item.itemId!)}
+                                onDiscard={() => handleOcrDiscard(item.itemId!)}
                             />
                         ))}
                     </div>
@@ -215,10 +224,10 @@ export default function CreateReceiptDetailsPage() {
                 <section className="confirmed-items-section">
                     <h2> Confirmed Items ({confirmedItems.length})</h2>
                     <ul>
-                        {confirmedItems.map((item, index) => (
-                            <li key={index}>
+                        {confirmedItems.map((item) => (
+                            <li key={item.itemId}>
                                 <span>{item.name}-${item.price.toFixed(2)}</span>
-                                <Button variant="danger" onClick={() => handleRemoveConfirmed(index)}>Remove</Button>
+                                <Button variant="danger" onClick={() => handleRemoveConfirmed(item.itemId!)}>Remove</Button>
                             </li>
                         ))}
                     </ul>
