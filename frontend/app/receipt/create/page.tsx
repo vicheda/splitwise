@@ -1,8 +1,8 @@
 "use client";
 
 import { useState, useRef } from "react";
-import {useRouter} from "next/navigation";
-import {Button} from "@/components/atoms/button";
+import { useRouter } from "next/navigation";
+import { Button } from "@/components/atoms/button";
 import { FormField } from "@/components/molecules/form-field";
 
 export default function CreateReceiptPage() {
@@ -32,7 +32,15 @@ export default function CreateReceiptPage() {
             return;
         }
         setError("");
-        setLoading(true);
+
+        sessionStorage.setItem(
+            "receiptDraft",
+            JSON.stringify({
+                name,
+                processing: true
+            })
+        );
+        //setLoading(true);
         try {
             const formData = new FormData();
             formData.append("receiptImage", file);
@@ -47,6 +55,16 @@ export default function CreateReceiptPage() {
             }
             // expecting { text: string, totals: {...}, items: [{name, price}, ...] }
             const ocrData = await response.json();
+
+            sessionStorage.setItem(
+                "receiptDraft",
+                JSON.stringify({
+                    name,
+                    ...ocrData,
+                    processing: false
+                })
+            );
+
             proceedToDetails(ocrData);
         } catch (err) {
             setError("Failed to process receipt image. Please try again or enter details manually.");
