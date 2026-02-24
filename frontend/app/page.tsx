@@ -10,10 +10,10 @@ export default function Home() {
   const [user, setUser] = useState<{ id: string; username: string } | null>(null);
 
   useEffect(() => {
-    const storedUser = localStorage.getItem("user");
+    const storedUser = sessionStorage.getItem("user");
 
     if (!storedUser) {
-      router.push("/receipt/login");
+      router.push("/login");
       return;
     }
 

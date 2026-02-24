@@ -1,8 +1,8 @@
 import { gql } from "@apollo/client";
 
 export const CREATE_USER = gql`
-    mutation CreateUser($name: String!) {
-        createUser(name: $name) {
+    mutation CreateUser($username: String!) {
+        createUser(username: $username) {
             userId
             name
         }

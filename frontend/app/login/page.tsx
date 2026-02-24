@@ -15,7 +15,14 @@ export default function LoginPage() {
 
     return (
         <div>
-            <LoginForm onSuccess={(user) => router.push('/receipt')} />
+            <LoginForm onSuccess={(user) => {
+                if (user?.id) {
+                        sessionStorage.setItem("user", JSON.stringify(user));
+                        router.push(`/`);
+                    } else {
+                        console.error("Login failed: No user ID returned");
+                    }
+                }}/>
         </div>
     );    
 }

@@ -6,16 +6,16 @@ import { GET_USER_BY_USERNAME } from "@/graphql/queries/user";
 import { CREATE_USER } from "@/graphql/mutations/user";
 
 type LoginQuery = {
-  userByUsername: {
+  getUserByUsername: {
     userId: string;
-    name: string;
+    username: string;
   } | null;
 };
 
 type CreateUserMutation = {
   createUser: {
     userId: string;
-    name: string;
+    username: string;
   };
 };
 
@@ -25,6 +25,7 @@ type LoginFormProps = {
 
 export function LoginForm({ onSuccess }: LoginFormProps) {
   const [username, setUsername] = useState("");
+  const [loginError, setLoginError] = useState(false);
 
   const [getUser] = useLazyQuery<LoginQuery>(GET_USER_BY_USERNAME);
 
@@ -32,37 +33,35 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
     useMutation<CreateUserMutation>(CREATE_USER);
 
   const handleLogin = async () => {
-    if (!username.trim()) return;
+      if (!username) return;
+      setLoginError(false);
 
-    const { data } = await getUser({
-      variables: { username },
-    });
+      try {
+        const { data } = await getUser({
+          variables: { username },
+        });
 
-    let user = data?.userByUsername;
+        const user = data?.getUserByUsername;
 
-    if (!user) {
-      const { data: createData } = await createUser({
-        variables: { username },
-      });
+        if (!user) {
+          setLoginError(true);
+          return;
+        }
 
-      user = createData?.createUser ?? null;
-    }
+        const normalizedUser = {
+          id: user.userId,
+          username: user.username,
+        };
 
-    if (!user) {
-      alert("Login failed");
-      return;
-    }
+        sessionStorage.setItem("user", JSON.stringify(normalizedUser));
+        onSuccess(normalizedUser);
 
-    const normalizedUser = {
-      id: user.userId,
-      username: user.name,
+      } catch (err) {
+        console.error("GraphQL Error:", err);
+        setLoginError(true); 
+      }
     };
-
-    localStorage.setItem("user", JSON.stringify(normalizedUser));
-
-    onSuccess(normalizedUser);
-  };
-
+  
   return (
     <div>
       <h1 className="text-2xl font-bold mb-4">Login</h1>
@@ -70,12 +69,19 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
       <FormField
         label="Username"
         value={username}
-        onChange={setUsername}
+        onChange={(val) => {
+          setUsername(val);
+          if (loginError) setLoginError(false);
+        }}        
         placeholder="Enter username"
         id="username"
         required
       />
-
+      {loginError && (
+              <div className="p-3 text-sm text-red-600 bg-red-50 border border-red-200 rounded-md">
+                User <strong>{username}</strong> not found.
+              </div>
+            )}
       <Button onClick={handleLogin}>
         Login
       </Button>
