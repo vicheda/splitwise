@@ -57,8 +57,8 @@ class Mutation:
     
     # Create functions - person, receipt, item, claim
     @strawberry.field
-    def create_user(self, name: str) -> UserType:
-        return UserService.create_user(name)
+    def create_user(self, name: str, username: str) -> UserType:
+        return UserService.create_user(name, username)
     
     @strawberry.field
     def create_receipt(self, group_leader_id: UUID, name: str, items: List[ItemInput], subtotal: float, tax: float, tip: float, receipt_image_url: str) -> ReceiptType:
