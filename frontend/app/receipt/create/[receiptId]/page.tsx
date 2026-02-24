@@ -71,8 +71,6 @@ export default function CreateReceiptDetailsPage() {
     const [itemPrice, setItemPrice] = useState("");
     const [isProcessing, setIsProcessing] = useState(true);
 
-    console.log(ocrItems);
-
     // prefill form if coming from upload with OCR data
     useEffect(() => {
         const checkDraft = () => {
@@ -117,7 +115,7 @@ export default function CreateReceiptDetailsPage() {
 
     const handleManualAdd = () => {
         if (!itemName || !itemPrice) return;
-        setConfirmedItems((prev) => [...prev, { name: itemName, price: parseFloat(itemPrice) }]);
+        setConfirmedItems((prev) => [...prev, { itemId: crypto.randomUUID(), name: itemName, price: parseFloat(itemPrice) }]);
         setItemName("");
         setItemPrice("");
     };
