@@ -17,6 +17,7 @@ Including another URLconf
 
 from django.contrib import admin
 from django.urls import path
+from splitwise.views import scan_receipt_view
 from strawberry.django.views import GraphQLView
 import splitwise.schema as schema
 from django.views.decorators.csrf import csrf_exempt
@@ -24,4 +25,5 @@ from django.views.decorators.csrf import csrf_exempt
 urlpatterns = [
     path("admin/", admin.site.urls),
     path('graphql/', csrf_exempt(GraphQLView.as_view(schema=schema.schema))),
+    path('scan/', csrf_exempt(scan_receipt_view), name='scan_receipt'),
 ]
