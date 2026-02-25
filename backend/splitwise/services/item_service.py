@@ -1,7 +1,10 @@
 from uuid import UUID
 from django.core.exceptions import ValidationError
-from models import Receipt, Item
 from decimal import Decimal
+
+# New linking for organization
+from ..models.receipt_model import Receipt
+from ..models.item_model import Item
 
 class ItemService:
 

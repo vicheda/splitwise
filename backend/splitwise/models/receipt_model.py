@@ -1,6 +1,8 @@
 import uuid
 from django.db import models
-from user_model import User
+
+# New linking for organization
+from .user_model import User
 
 class Receipt(models.Model):
     receipt_id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)

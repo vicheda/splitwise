@@ -5,8 +5,13 @@ from django.db import transaction
 from django.core.exceptions import ValidationError
 from django.db.models import Prefetch, Q
 from typing import List
-from .models import User, Receipt, Item, Claims
+#from .models import User, Receipt, Item, Claims
 from decimal import Decimal
+
+from .models.user_model import User
+from .models.receipt_model import Receipt
+from .models.item_model import Item
+from .models.claims_model import Claims
 
 @strawberry.input
 class ItemInput:

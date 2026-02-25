@@ -1,10 +1,16 @@
 from django.db import models
 import uuid
 
+# from .models.user_model import User
+# from .models.receipt_model import Receipt
+# from .models.item_model import Item
+# from .models.claims_model import Claims
+
 # Create your models here.
 class User(models.Model):
     user_id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     name = models.CharField(max_length=255)
+    username = models.CharField(max_length=255)
 
     def __str__(self):
         return self.name

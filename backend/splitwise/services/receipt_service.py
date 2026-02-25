@@ -4,10 +4,20 @@ from django.core.exceptions import ValidationError
 from typing import List
 from decimal import Decimal
 
-from graphql.types import *
-from graphql.inputs import ItemInput
-from models import *
-from services import ItemService
+# New Linking for organization
+from ..graphql.types.user_type import UserType
+from ..graphql.types.receipt_type import ReceiptType
+from ..graphql.types.item_type import ItemType
+from ..graphql.types.claim_type import ClaimType
+
+from ..graphql.inputs.item_input import ItemInput
+
+from ..models.user_model import User
+from ..models.receipt_model import Receipt
+from ..models.item_model import Item
+from ..models.claims_model import Claims
+
+from .item_service import ItemService
 
 class ReceiptService:
 
