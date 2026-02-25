@@ -5,10 +5,12 @@ from django.db import transaction
 from django.db.models import Prefetch, Q
 from django.core.exceptions import ValidationError
 
-from graphql.types import *
-from graphql.inputs import ItemInput
-from models import *
-from services import ItemService
+# from graphql.types import *
+# from graphql.inputs import ItemInput
+# from models import *
+# from services import ItemService
+from ..models.user_model import User
+from ..models.receipt_model import Receipt
 
 class UserService:
     # update user
@@ -34,6 +36,18 @@ class UserService:
             return user
         except User.DoesNotExist:
             raise ValidationError(f"User {user_id} not found")
+        
+    # get user by username
+    # input: username
+    # output: user info (name)
+    @staticmethod
+    def get_user_by_username(username: str) -> User:
+        try:
+            user = User.objects.get(username=username)
+            return user
+        except User.DoesNotExist:
+            raise ValidationError(f"User with username {username} not found")
+    
 
     # get all receipts of a user
     # input: user_id
@@ -50,17 +64,21 @@ class UserService:
             raise ValidationError(f"User {user_id} not found")
         
     # create user
-    # input: name
+    # input: name, username
     # output: user object
     @staticmethod
-    def create_user(name: str) -> User:
+    def create_user(name: str, username: str) -> User:
 
         # Check if name is empty
         if len(name) == 0:
             raise ValidationError("Cannot use empty name for user")
+        if len(username) == 0:
+            raise ValidationError("Cannot use empty username for user")
+        if User.objects.filter(username=username).exists():
+            raise ValidationError(f"User with username {username} already exists")
 
         try:
-            user = User.objects.create(name=name)
-            return user
+            user = User.objects.create(name=name, username=username)
+            return user 
         except Exception:
             raise ValidationError(f"Error creating user {name}")

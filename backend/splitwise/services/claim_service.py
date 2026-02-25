@@ -1,7 +1,11 @@
 from uuid import UUID
 from typing import List
-from models import User, Item, Claims
 from django.core.exceptions import ValidationError
+
+# New linking for organization
+from ..models.user_model import User
+from ..models.item_model import Item
+from ..models.claims_model import Claims
 
 class ClaimService:
     # update claim

@@ -4,3 +4,4 @@ import strawberry
 class UserType:
     user_id: str
     name: str
+    username: str

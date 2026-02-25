@@ -2,10 +2,12 @@ import strawberry
 from typing import List
 from decimal import Decimal
 
-from user_type import UserType
-from item_type import ItemType
+# New linking for organization
 
-from models import Item
+from .user_type import UserType
+from .item_type import ItemType
+
+from ...models.item_model import Item
 
 @strawberry.type
 class ReceiptType:
