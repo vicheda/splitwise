@@ -34,6 +34,10 @@ class Query:
     @strawberry.field
     def get_receipts_by_user(self, user_id: UUID) -> list[ReceiptType]:
         return UserService.get_receipts_by_user(user_id)
+
+    @strawberry.field
+    def get_receipts_by_group_leader(self, group_leader: UUID) -> list[ReceiptType]:
+        return UserService.get_receipts_by_group_leader(group_leader)
     
     @strawberry.field
     def get_receipt_items(self, receipt_id: UUID) -> list[ItemType]:

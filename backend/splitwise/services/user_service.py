@@ -69,7 +69,7 @@ class UserService:
     @staticmethod 
     def get_receipts_by_group_leader(group_leader: UUID) -> List[Receipt]:
         try:
-            user = User.objects.get(group_leader=group_leader)
+            user = User.objects.get(user_id=group_leader)
             receipts = Receipt.objects.filter(
                 Q(group_leader_id=user) | Q(users=user)
             ).distinct()
