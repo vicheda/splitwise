@@ -6,16 +6,19 @@ import { GET_RECEIPTS_BY_USER } from "@/graphql/queries/receipt";
 
 interface ReceiptCardProps {
   receipt: Receipt;
+  currentUserId: string;
   onClick?: (receiptId: string) => void;
 }
 
-export function ReceiptCard({ receipt, onClick }: ReceiptCardProps) {
+export function ReceiptCard({ receipt, currentUserId, onClick }: ReceiptCardProps) {
     const router = useRouter();
     const subtotal = Number(receipt.subtotal);
     const tax = Number(receipt.tax);
     const tip = Number(receipt.tip);
 
     const totalAmount = subtotal + tax + tip;
+
+    const isGroupLeader = receipt.groupLeaderId.userId === currentUserId;
 
     // mutation for deleting receipt
     const [deleteReceipt, { loading: deleting }] =
@@ -40,7 +43,7 @@ export function ReceiptCard({ receipt, onClick }: ReceiptCardProps) {
               refetchQueries: [ // update the receipt name when router pushes back to /receipt/receiptid 
                   {
                       query: GET_RECEIPTS_BY_USER,
-                      variables: { userId: "80f6cc81-aec4-47ae-9227-83f79d2f8ab6" },
+                      variables: { userId: currentUserId },
                   },                                  
               ],
               awaitRefetchQueries: true,
@@ -54,7 +57,25 @@ export function ReceiptCard({ receipt, onClick }: ReceiptCardProps) {
     };
 
     return (
-        <div className="receipt-card" onClick={() => onClick && onClick(receipt.receiptId)}>
+        <div className="receipt-card relative" onClick={() => onClick && onClick(receipt.receiptId)}>
+
+            {/* star icon only shows up if you are a group leader */}
+            {isGroupLeader && (
+                <div className="absolute top-3 right-3">
+                    <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        viewBox="0 0 24 24"
+                        fill="#facc15"     
+                        width="20"
+                        height="20"
+                    >
+                        <path d="M12 2l2.9 6.26L22 9.27l-5 4.87L18.18 22 
+                                 12 18.56 5.82 22 7 14.14 2 9.27 
+                                 9.1 8.26 12 2z" />
+                    </svg>
+                </div>
+            )}
+
             <div className="receipt-card-header">
                 <h3 className="receipt-card-title">{receipt.name}</h3>
                 <span className="receipt-total">Total: ${totalAmount.toFixed(2)}</span>
