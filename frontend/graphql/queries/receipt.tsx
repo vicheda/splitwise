@@ -51,3 +51,24 @@ export const GET_RECEIPTS_BY_USER = gql`
     }
   }
 `;
+
+export const GET_RECEIPTS_BY_GROUP_LEADER = gql`
+  query GetReceiptsByGroupLeader($groupLeaderId: UUID!) {
+    getReceiptsByGroupLeader(groupLeaderId: $groupLeaderId) {
+      receiptId
+      name
+      subtotal
+      tax
+      tip
+      receiptImageUrl
+      groupLeaderId {
+        userId
+        name
+      }
+      users {
+        userId
+        name
+      }
+    }
+  }
+`;
