@@ -13,6 +13,7 @@ class Receipt(models.Model):
     tax = models.DecimalField(max_digits=10, decimal_places=2)
     tip = models.DecimalField(max_digits=10, decimal_places=2)
     receipt_image_url = models.URLField(max_length=200)
+    join_url = models.URLField(max_length=200, blank=True, default='')
 
     def __str__(self):
         return self.name

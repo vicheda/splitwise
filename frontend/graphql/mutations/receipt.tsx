@@ -14,6 +14,7 @@ export const CREATE_RECEIPT = gql`
             tax
             tip
             receiptImageUrl
+            joinUrl
             groupLeaderId {
                 userId
                 name

@@ -173,7 +173,7 @@ export default function CreateReceiptDetailsPage() {
         }
         
         try {
-            await createReceipt({
+            const result = await createReceipt({
                 variables: {
                     groupLeaderId: currentUserId,
                     name,
