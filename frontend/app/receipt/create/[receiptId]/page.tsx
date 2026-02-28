@@ -184,9 +184,7 @@ export default function CreateReceiptDetailsPage() {
                     receiptImageUrl: "https://example.com/receipt.jpg",
                 },
             });
-            // router.push('/');
-            const receiptId = result.data?.createReceipt.id;
-            router.push(`/receipt/${receiptId}`);
+            router.push('/');
         } catch (err) {
             console.error("Error creating receipt:", err);
         }
