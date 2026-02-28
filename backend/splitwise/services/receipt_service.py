@@ -4,6 +4,8 @@ from django.core.exceptions import ValidationError
 from typing import List
 from decimal import Decimal
 
+from django.conf import settings
+
 # New Linking for organization
 from ..graphql.types.user_type import UserType
 from ..graphql.types.receipt_type import ReceiptType
@@ -71,6 +73,10 @@ class ReceiptService:
                 ItemService.create_item(receipt_id, name, price)
             # Update the subtotal of the receipt
             receipt.subtotal = subtotal_tracker
+
+            # url receipt to join
+            receipt.join_url = f"{settings.FRONTEND_URL}/receipt/join/{receipt_id}"
+
             receipt.save()
 
             return receipt

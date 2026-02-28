@@ -173,7 +173,7 @@ export default function CreateReceiptDetailsPage() {
         }
         
         try {
-            await createReceipt({
+            const result = await createReceipt({
                 variables: {
                     groupLeaderId: currentUserId,
                     name,
@@ -184,7 +184,9 @@ export default function CreateReceiptDetailsPage() {
                     receiptImageUrl: "https://example.com/receipt.jpg",
                 },
             });
-            router.push('/');
+            // router.push('/');
+            const receiptId = result.data?.createReceipt.id;
+            router.push(`/receipt/${receiptId}`);
         } catch (err) {
             console.error("Error creating receipt:", err);
         }

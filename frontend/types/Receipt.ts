@@ -4,7 +4,8 @@ export interface Receipt {
     subtotal: number;  
     tax: number;
     tip: number;
-    receipt_image_url: string;
+    receiptImageUrl: string;
+    joinUrl: string;
     groupLeaderId: {
         userId: string;
         name: string;
