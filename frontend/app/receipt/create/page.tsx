@@ -12,7 +12,7 @@ export default function CreateReceiptPage() {
     const [error, setError] = useState("");
     const fileInputRef = useRef<HTMLInputElement>(null);
 
-    // 
+    // proceed to details page
     const proceedToDetails = (ocrData?: { totals: any; items: any[]}) => {
         sessionStorage.setItem("receiptDraft",
             JSON.stringify({
@@ -32,7 +32,7 @@ export default function CreateReceiptPage() {
             return;
         }
         setError("");
-
+        // show skeleton
         sessionStorage.setItem(
             "receiptDraft",
             JSON.stringify({
@@ -40,38 +40,42 @@ export default function CreateReceiptPage() {
                 processing: true
             })
         );
-        //setLoading(true);
-        try {
-            const formData = new FormData();
-            formData.append("receiptImage", file);
 
-            const response = await fetch("http://localhost:8000/scan/", {
-                method: "POST",
-                body: formData,
-            });
+        router.push("/receipt/create/details");
+        
+        // process OCR in the background
+        (async () => {
+            
+            try {
+                const formData = new FormData();
+                formData.append("receiptImage", file);
 
-            if (!response.ok) {
-                throw new Error("Failed to parse receipt. Please try again.");
+                const response = await fetch("http://localhost:8000/scan/", {
+                    method: "POST",
+                    body: formData,
+                });
+
+                if (!response.ok) {
+                    throw new Error("Failed to parse receipt. Please try again.");
+                }
+                // expecting { text: string, totals: {...}, items: [{name, price}, ...] }
+                const ocrData = await response.json();
+
+                sessionStorage.setItem(
+                    "receiptDraft",
+                    JSON.stringify({
+                        name,
+                        ...ocrData,
+                        processing: false
+                    })
+                );
+            } catch (err) {
+                setError("Failed to process receipt image. Please try again or enter details manually.");
+                // proceedToDetails(); // without OCR data, allow manual entry
+            } finally {
+                setLoading(false);
             }
-            // expecting { text: string, totals: {...}, items: [{name, price}, ...] }
-            const ocrData = await response.json();
-
-            sessionStorage.setItem(
-                "receiptDraft",
-                JSON.stringify({
-                    name,
-                    ...ocrData,
-                    processing: false
-                })
-            );
-
-            proceedToDetails(ocrData);
-        } catch (err) {
-            setError("Failed to process receipt image. Please try again or enter details manually.");
-            // proceedToDetails(); // without OCR data, allow manual entry
-        } finally {
-            setLoading(false);
-        }
+        })();
     };
 
     return (
@@ -96,14 +100,14 @@ export default function CreateReceiptPage() {
                         accept="image/*"
                         onChange={handleUpload}
                         className="hidden"
-                        disabled={!name.trim() || loading}
+                        disabled={!name.trim()}
                     />
                     <Button 
                         variant="secondary" 
                         type="button"
                         onClick={() => fileInputRef.current?.click()}
                     >
-                        {loading ? "Processing..." : "Upload Receipt Image"}
+                        Upload receipt image
                     </Button>
                 </label>
                 

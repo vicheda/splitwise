@@ -9,6 +9,7 @@ import { GET_RECEIPTS_BY_USER } from "@/graphql/queries/receipt";
 import { FormField } from "@/components/molecules/form-field";
 import { Button } from "@/components/atoms/button";
 import { Item } from "@/types/Item";
+import { LoadingSkeleton } from "@/components/molecules/loading-skeleton";
 
 // each OCR item that allows user to edit details and confirm or discard
 function OcrItemCard({
@@ -70,6 +71,7 @@ export default function CreateReceiptDetailsPage() {
     const [itemName, setItemName] = useState("");
     const [itemPrice, setItemPrice] = useState("");
     const [isProcessing, setIsProcessing] = useState(true);
+    const [ocrError, setOcrError] = useState("");
 
     // handles storing the current user that's logged in
     const [currentUserId, setCurrentUserId] = useState<string | null>(null);
@@ -96,6 +98,12 @@ export default function CreateReceiptDetailsPage() {
                 return;
             }
             setIsProcessing(false);
+
+            // if ocr error
+            if (draft.error) {
+                setOcrError(draft.error);
+                return;
+            }
 
             if (draft.totals?.subtotal) setSubtotal(String(draft.totals.subtotal));
             if (draft.totals?.tax) setTax(String(draft.totals.tax));
@@ -183,27 +191,16 @@ export default function CreateReceiptDetailsPage() {
     };
 
     // show a skeleton if we are still processing the OCR 
-    if (isProcessing) {
-    return (
-        <div className="upload-receipt-page">
-            <h1>Processing Receipt...</h1>
-
-            <div className="animate-pulse space-y-4">
-                <div className="h-10 bg-gray-300 rounded w-1/2"></div>
-                <div className="h-10 bg-gray-300 rounded w-1/3"></div>
-                <div className="h-10 bg-gray-300 rounded w-1/4"></div>
-
-                <div className="h-32 bg-gray-200 rounded"></div>
-                <div className="h-32 bg-gray-200 rounded"></div>
-            </div>
-        </div>
-    );
-}
+    if (isProcessing || loading) {
+        return <LoadingSkeleton />;
+    }
 
     return (
         <div className="upload-receipt-page">
             <Link href="/receipt/create">Go back</Link>
             <h1>Receipt Details</h1>
+
+            {ocrError && <p className="error">{ocrError}</p>}
             
             <FormField
                 label="Subtotal"
