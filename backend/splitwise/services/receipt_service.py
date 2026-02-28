@@ -54,7 +54,6 @@ class ReceiptService:
             ReceiptService.add_user_to_receipt(receipt_id, group_leader_id)
             
             # Create items and calculate subtotal
-            subtotal_tracker = 0
             for item_data in items:
 
                 name = item_data.name
@@ -71,9 +70,7 @@ class ReceiptService:
                 #     ItemService.create_item(receipt_id, name, price)
                 #     subtotal_tracker += price
                 ItemService.create_item(receipt_id, name, price)
-            # Update the subtotal of the receipt
-            receipt.subtotal = subtotal_tracker
-
+                
             # url receipt to join
             receipt.join_url = f"{settings.FRONTEND_URL}/receipt/join/{receipt_id}"
 
