@@ -22,7 +22,7 @@ export function ReceiptList({ userId, onReceiptClick }: ReceiptListProps) {
   return (
     <div className="receipt-list">
       {data?.getReceiptsByUser.map((receipt: Receipt) => (
-        <ReceiptCard key={receipt.receiptId} receipt={receipt} onClick={onReceiptClick} />
+        <ReceiptCard key={receipt.receiptId} currentUserId={userId} receipt={receipt} onClick={onReceiptClick} />
       ))}
     </div>
   );

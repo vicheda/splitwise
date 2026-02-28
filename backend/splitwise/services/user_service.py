@@ -62,6 +62,20 @@ class UserService:
             return receipts
         except User.DoesNotExist:
             raise ValidationError(f"User {user_id} not found")
+    
+    # get all receipts that the user is a group leader of
+    # input: user_id
+    # output: list of receipts (receipt_id, group_leader_id, name, subtotal, tax, tip, receipt_image_url)
+    @staticmethod 
+    def get_receipts_by_group_leader(group_leader: UUID) -> List[Receipt]:
+        try:
+            user = User.objects.get(user_id=group_leader)
+            receipts = Receipt.objects.filter(
+                Q(group_leader_id=user) | Q(users=user)
+            ).distinct()
+            return receipts
+        except User.DoesNotExist:
+            raise ValidationError(f"User {group_leader} not found")
         
     # create user
     # input: name, username

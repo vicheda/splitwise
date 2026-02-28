@@ -71,6 +71,18 @@ export default function CreateReceiptDetailsPage() {
     const [itemPrice, setItemPrice] = useState("");
     const [isProcessing, setIsProcessing] = useState(true);
 
+    // handles storing the current user that's logged in
+    const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+
+    // load the logged in user from session storage
+    useEffect(() => {
+        const storedUser = sessionStorage.getItem("user");
+        if (storedUser) {
+            const parsed = JSON.parse(storedUser);
+            setCurrentUserId(parsed.id);
+        }
+    }, []);
+
     // prefill form if coming from upload with OCR data
     useEffect(() => {
         const checkDraft = () => {
@@ -140,16 +152,22 @@ export default function CreateReceiptDetailsPage() {
     const [createReceipt, { loading, error }] = useMutation<CreateReceiptResult, CreateReceiptVars>(
         CREATE_RECEIPT,
         {
-            refetchQueries: [{ query: GET_RECEIPTS_BY_USER, variables: { userId: "80f6cc81-aec4-47ae-9227-83f79d2f8ab6" } }],
+            refetchQueries: [{ query: GET_RECEIPTS_BY_USER, variables: { userId: currentUserId } }],
             awaitRefetchQueries: true,
         }
     );
 
     const handleCreate = async () => {
+        // check if the user id exists
+        if (!currentUserId) {
+            console.error("User not loaded yet.");
+            return;
+        }
+        
         try {
             await createReceipt({
                 variables: {
-                    groupLeaderId: "80f6cc81-aec4-47ae-9227-83f79d2f8ab6",
+                    groupLeaderId: currentUserId,
                     name,
                     items: confirmedItems.map(({ name, price }) => ({ name, price })),
                     subtotal: parseFloat(subtotal) || 0,
