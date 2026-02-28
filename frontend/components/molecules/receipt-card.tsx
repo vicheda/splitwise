@@ -3,7 +3,7 @@ import { useMutation } from "@apollo/client/react";
 import { useRouter } from "next/navigation";
 import { DELETE_RECEIPT } from "@/graphql/mutations/receipt";
 import { GET_RECEIPTS_BY_USER } from "@/graphql/queries/receipt";
-
+import { LoadingSkeleton } from "./loading-skeleton";
 interface ReceiptCardProps {
   receipt: Receipt;
   currentUserId: string;
@@ -55,6 +55,10 @@ export function ReceiptCard({ receipt, currentUserId, onClick }: ReceiptCardProp
           console.error("Error in deleting post: ", err);
         }
     };
+    // show skeleton when deleting
+    if (deleting) {
+        return <LoadingSkeleton />;
+    }
 
     return (
         <div className="receipt-card relative" onClick={() => onClick && onClick(receipt.receiptId)}>
@@ -91,7 +95,7 @@ export function ReceiptCard({ receipt, currentUserId, onClick }: ReceiptCardProp
                 <div className="receipt-card-actions">
                     <button onClick={handleEdit}>Edit</button>
                     <button onClick={handleDelete} disabled={deleting}>
-                        {deleting ? "Deleting..." : "Delete"}
+                        Delete
                     </button>
                 </div>
              </div>
