@@ -20,6 +20,12 @@ export default function Home() {
     setUser(JSON.parse(storedUser));
   }, [router]);
 
+  // --- Logout Logic ---
+  const handleLogout = () => {
+    sessionStorage.removeItem("user");
+    router.push("/login");           
+  };
+
   if (!user) {
     return <p>Loading user...</p>;
   }
@@ -29,10 +35,25 @@ export default function Home() {
   };
 
   return (
-    <div className="container mx-auto p-4">
-      <h1 className="text-2xl font-bold mb-4">My Receipts</h1>
-      <ReceiptList userId={user.id} onReceiptClick={handleReceiptClick} />
-      <Button onClick={() => router.push('/receipt/create')}> Create New Receipt</Button>
-    </div>
-  );
+      <div className="container mx-auto p-4">
+        <div className="flex justify-between items-center mb-6">
+          <h1 className="text-2xl font-bold">My Receipts</h1>
+          
+          <Button 
+            variant="danger" 
+            onClick={handleLogout}
+          >
+            Logout
+          </Button>
+        </div>
+
+        <ReceiptList userId={user.id} onReceiptClick={handleReceiptClick} />
+        
+        <div className="mt-6">
+          <Button onClick={() => router.push('/receipt/create')}>
+            Create New Receipt
+          </Button>
+        </div>
+      </div> 
+      );
 }
