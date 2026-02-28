@@ -71,6 +71,7 @@ export default function CreateReceiptDetailsPage() {
     const [itemName, setItemName] = useState("");
     const [itemPrice, setItemPrice] = useState("");
     const [isProcessing, setIsProcessing] = useState(true);
+    const [ocrError, setOcrError] = useState("");
 
     // handles storing the current user that's logged in
     const [currentUserId, setCurrentUserId] = useState<string | null>(null);
@@ -97,6 +98,12 @@ export default function CreateReceiptDetailsPage() {
                 return;
             }
             setIsProcessing(false);
+
+            // if ocr error
+            if (draft.error) {
+                setOcrError(draft.error);
+                return;
+            }
 
             if (draft.totals?.subtotal) setSubtotal(String(draft.totals.subtotal));
             if (draft.totals?.tax) setTax(String(draft.totals.tax));
@@ -192,6 +199,8 @@ export default function CreateReceiptDetailsPage() {
         <div className="upload-receipt-page">
             <Link href="/receipt/create">Go back</Link>
             <h1>Receipt Details</h1>
+
+            {ocrError && <p className="error">{ocrError}</p>}
             
             <FormField
                 label="Subtotal"
