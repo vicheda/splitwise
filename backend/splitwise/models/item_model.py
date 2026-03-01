@@ -9,3 +9,4 @@ class Item(models.Model):
     receipt_id = models.ForeignKey(Receipt, on_delete=models.CASCADE, related_name='items')
     name = models.CharField(max_length=255)
     price = models.DecimalField(max_digits=10, decimal_places=2)
+    num_claims = models.IntegerField(default=0)

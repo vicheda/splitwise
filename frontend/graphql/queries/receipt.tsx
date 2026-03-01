@@ -75,3 +75,12 @@ export const GET_RECEIPTS_BY_GROUP_LEADER = gql`
     }
   }
 `;
+
+export const GET_USER_CLAIMS_FOR_RECEIPT = gql`
+    query GetUserClaimsForReceipt($receiptId: UUID!, $userId: UUID!) {
+        getUserClaimsForReceipt(receiptId: $receiptId, userId: $userId) {
+            claimId
+            itemId
+        }
+    }
+`;
