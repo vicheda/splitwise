@@ -57,9 +57,17 @@ export default function ReceiptDetailsPage({
         fetchPolicy: "network-only", // force refetch to get latest claims after mutations
     });
 
-    const [createClaimMutation] = useMutation<CreateClaimMutation>(CREATE_CLAIM);
+    const [createClaimMutation] = useMutation<CreateClaimMutation>(CREATE_CLAIM, {
+        refetchQueries: [
+            { query: GET_USER_CLAIMS_FOR_RECEIPT, variables: { receiptId, userId: currentUserId } },
+        ],
+    });
 
-    const [deleteClaimMutation] = useMutation<DeleteClaimMutation>(DELETE_CLAIM);
+    const [deleteClaimMutation] = useMutation<DeleteClaimMutation>(DELETE_CLAIM, {
+        refetchQueries: [
+            { query: GET_USER_CLAIMS_FOR_RECEIPT, variables: { receiptId, userId: currentUserId } },
+        ],
+    });
 
     const handleCreateClaim = async (itemId: string, userId: string): Promise<Claim> => {
         const result = await createClaimMutation({

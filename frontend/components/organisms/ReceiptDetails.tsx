@@ -36,7 +36,7 @@ export default function ReceiptDetails({
 }: ReceiptDetailsProps) {
     const [copyFeedback, setCopyFeedback] = useState<string>("");
 
-    // 1. filter out non-item items and memoize it so it doesn't cause render loops
+    // filter out non-item items and memoize it so it doesn't cause render loops
     const safeItems = useMemo(() => {
         return items?.filter((item) => {
             if (!item) return false;
@@ -64,10 +64,18 @@ export default function ReceiptDetails({
     );
 
     // sync server claims into local state on mount / re-navigation.
+    // uses functional update to preserve pending items' optimistic state.
     useEffect(() => {
-        setClaimStates(
+        setClaimStates((prev) =>
             Object.fromEntries(
                 safeItems.map((item) => {
+                    const prevState = prev[item.itemId];
+
+                    // if a mutation is in-flight for this item, keep its optimistic state
+                    if (prevState?.isPending) {
+                        return [item.itemId, prevState];
+                    }
+
                     const existing = initialClaims.find((c) => c.itemId === item.itemId);
                     return [
                         item.itemId,
