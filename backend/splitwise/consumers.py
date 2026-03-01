@@ -2,6 +2,8 @@ import json
 from channels.generic.websocket import AsyncWebsocketConsumer
 from channels.db import database_sync_to_async
 from django.db import transaction
+from .models import Item, Claims, User
+
 
 class ReceiptConsumer(AsyncWebsocketConsumer):
     async def connect(self):
@@ -53,22 +55,32 @@ class ReceiptConsumer(AsyncWebsocketConsumer):
 
     # Helper method to talk to the DB safely
     @database_sync_to_async
-    def try_claim_item(self, item_id, user_id):
-        # This is the "Locking" logic to handle the race condition
+    def try_claim_item(self, item_uuid, user_uuid):        
         with transaction.atomic():
-            # select_for_update() prevents other requests from touching this row
-            # until the transaction is committed.
-            # Replace 'ReceiptItem' with your actual model name
-            try:
-                # item = ReceiptItem.objects.select_for_update().get(id=item_id)
-                # if item.claimed_by:
-                #     return False, "Already claimed by someone else!"
-                # item.claimed_by = user_id
-                # item.save()
-                return True, "Claimed!"
-            except Exception as e:
-                return False, str(e)
+            # 1. Lock the item row to update the count safely
+            item = Item.objects.select_for_update().get(item_id=item_uuid)
+            user = User.objects.get(id=user_uuid)
 
+            # 2. Check if this specific user already claimed this item
+            # get_or_create is naturally atomic within a transaction
+            claim, created = Claims.objects.get_or_create(
+                item_id=item,
+                user_id=user
+            )
+
+            if not created:
+                return False, "You have already claimed this item!"
+
+            # 3. Increment the counter safely
+            item.num_claims += 1
+            item.save()
+            
+            return True, {
+                "item_id": str(item_uuid),
+                "new_count": item.num_claims,
+                "username": user.username # So we can show who claimed it
+            }
+        
     async def broadcast_claim(self, event):
         # This sends the message to the actual browser
         await self.send(text_data=json.dumps({
