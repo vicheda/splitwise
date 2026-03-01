@@ -3,29 +3,46 @@
 import { use } from "react";
 import ReceiptDetails from "@/components/organisms/ReceiptDetails";
 import Link from "next/link";
-import { useQuery } from "@apollo/client/react";
+import { useQuery, useMutation } from "@apollo/client/react";
 import { GET_RECEIPT, GET_RECEIPT_ITEMS } from "@/graphql/queries/receipt";
+import { GET_USER_CLAIMS_FOR_RECEIPT } from "@/graphql/queries/receipt";
+import { CREATE_CLAIM, DELETE_CLAIM } from "@/graphql/mutations/receipt";
 import { Receipt } from "@/types/Receipt";
 import { Item } from "@/types/Item";
+import { Claim } from "@/types/Claim";
 
 type ReceiptQuery = {
-  getReceipt: Receipt;
+    getReceipt: Receipt;
 };
 
 type ReceiptItemsQuery = {
-  getReceiptItems: Item[];
+    getReceiptItems: Item[];
 };
 
+type UserClaimsQuery = {
+    getUserClaimsForReceipt: { claimId: string; item: { itemId: string } }[];
+};
+
+type CreateClaimMutation = {
+    createClaim: Claim;
+};
+
+type DeleteClaimMutation = {
+    deleteClaim: boolean;
+};
 
 export default function ReceiptDetailsPage({
     params,
 }: {
     params: Promise<{ receiptId: string }>;
 }) {
-    // retrieve receipt id from the path parameter
     const { receiptId } = use(params);
 
-    // retrieve receipt details and items from queries
+    const storedUser = typeof window !== "undefined"
+        ? JSON.parse(sessionStorage.getItem("user") ?? "null")
+        : null;
+    const currentUserId: string | null = storedUser?.id ?? null;
+
     const receiptQuery = useQuery<ReceiptQuery>(GET_RECEIPT, {
         variables: { receiptId },
     });
@@ -34,18 +51,41 @@ export default function ReceiptDetailsPage({
         variables: { receiptId },
     });
 
-    if (receiptQuery.loading || itemsQuery.loading) {
+    const claimsQuery = useQuery<UserClaimsQuery>(GET_USER_CLAIMS_FOR_RECEIPT, {
+        variables: { receiptId, userId: currentUserId },
+        skip: !currentUserId,
+    });
+
+    const [createClaimMutation] = useMutation<CreateClaimMutation>(CREATE_CLAIM);
+    const [deleteClaimMutation] = useMutation<DeleteClaimMutation>(DELETE_CLAIM);
+
+    const handleCreateClaim = async (itemId: string, userId: string): Promise<Claim> => {
+        const result = await createClaimMutation({
+            variables: { itemId, userId },
+        });
+        if (!result.data?.createClaim) throw new Error("Failed to create claim");
+        return result.data.createClaim;
+    };
+
+    const handleDeleteClaim = async (claimId: string): Promise<boolean> => {
+        const result = await deleteClaimMutation({
+            variables: { claimId },
+        });
+        if (!result.data?.deleteClaim) throw new Error("Failed to delete claim");
+        return result.data.deleteClaim;
+    };
+
+    if (receiptQuery.loading || itemsQuery.loading || claimsQuery.loading) {
         return <p>Loading receipt and receipt items!</p>;
     }
 
-    // in case of error, temporary until we decide how to handle this 
-    if (receiptQuery.error || itemsQuery.error) {
-        console.log(receiptQuery.error)
-        console.log(itemsQuery.error)
+    if (receiptQuery.error || itemsQuery.error || claimsQuery.error) {
+        console.log(receiptQuery.error);
+        console.log(itemsQuery.error);
+        console.log(claimsQuery.error);
         return <p>Error loading receipt details.</p>;
     }
 
-    // if data is null
     if (!receiptQuery.data?.getReceipt) {
         return <p>Receipt not found.</p>;
     }
@@ -53,12 +93,27 @@ export default function ReceiptDetailsPage({
         return <p>Receipt items not found.</p>;
     }
 
+    if (!currentUserId) {
+        return <p>Not logged in.</p>;
+    }
+
+    console.log("initialClaims:", claimsQuery.data);
+    console.log("claimsQuery error:", claimsQuery.error);
+    console.log("currentUserId:", currentUserId);
+
     return (
-    <div className="flex flex-col">
+        <div className="flex flex-col">
             <Link href="/">Go back</Link>
             <ReceiptDetails
                 receipt={receiptQuery.data.getReceipt}
                 items={itemsQuery.data.getReceiptItems}
+                currentUserId={currentUserId}
+                initialClaims={claimsQuery.data?.getUserClaimsForReceipt.map((c) => ({
+                    claimId: c.claimId,
+                    itemId: c.item.itemId,
+                })) ?? []}
+                onCreateClaim={handleCreateClaim}
+                onDeleteClaim={handleDeleteClaim}
             />
         </div>
     );

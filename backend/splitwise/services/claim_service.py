@@ -6,6 +6,7 @@ from django.core.exceptions import ValidationError
 from ..models.user_model import User
 from ..models.item_model import Item
 from ..models.claims_model import Claims
+from ..models.receipt_model import Receipt
 
 class ClaimService:
     # update claim
@@ -59,9 +60,89 @@ class ClaimService:
     def delete_claim(claim_id: UUID) -> bool:
         try:
             claims = Claims.objects.get(claim_id = claim_id)
+            item = claims.item_id
+            item.num_claims -= 1
+            item.save()
         except Claims.DoesNotExist:
             raise ValidationError(f"No claim with claim ID {claim_id} exists.")
         
         deleted, _ = claims.delete()
         return deleted > 0
-    
+
+    @staticmethod
+    def create_claim(item_id: UUID, user_id: UUID) -> Claims:
+        try:
+            item = Item.objects.get(item_id=item_id)
+            user = User.objects.get(user_id=user_id)
+            claim = Claims.objects.create(item_id=item, user_id=user)
+
+            item.num_claims += 1
+            item.save()
+
+            return claim
+        except Item.DoesNotExist:
+            raise ValidationError(f"Item {item_id} not found")
+        except User.DoesNotExist:
+            raise ValidationError(f"User {user_id} not found")
+
+    @staticmethod
+    def calculate_user_subtotal(user_id: UUID) -> float:
+        try:
+            user = User.objects.get(user_id=user_id)
+            claims = Claims.objects.filter(user_id=user)
+            user_subtotal = 0.0
+
+            for claim in claims:
+                num_claims = claim.item_id.num_claims
+                user_subtotal += claim.item_id.price / num_claims
+                
+            return user_subtotal
+        
+        except User.DoesNotExist:
+            raise ValidationError(f"User {user_id} not found")
+        
+    @staticmethod
+    def calculate_user_tax(user_id: UUID, receipt_id: UUID) -> float:
+        try:
+            user = User.objects.get(user_id=user_id)
+            claims = Claims.objects.filter(user_id=user, item_id__receipt_id=receipt_id)
+            receipt = Receipt.objects.get(receipt_id=receipt_id)
+
+            receipt_total = sum(claim.item_id.price for claim in claims)
+            receipt_tax = receipt.tax
+
+            user_total = ClaimService.calculate_user_subtotal(user_id)
+
+            fraction = user_total / receipt_total if receipt_total > 0 else 0
+            tax = fraction * receipt_tax
+
+            return tax
+        
+        except User.DoesNotExist:
+            raise ValidationError(f"User {user_id} not found")
+        
+        except Receipt.DoesNotExist:
+            raise ValidationError(f"Receipt {receipt_id} not found")
+        
+    @staticmethod
+    def calculate_user_tax(user_id: UUID, receipt_id: UUID) -> float:
+        try:
+            user = User.objects.get(user_id=user_id)
+            claims = Claims.objects.filter(user_id=user, item_id__receipt_id=receipt_id)
+            receipt = Receipt.objects.get(receipt_id=receipt_id)
+
+            receipt_total = sum(claim.item_id.price for claim in claims)
+            receipt_tax = receipt.tax
+
+            user_total = ClaimService.calculate_user_subtotal(user_id)
+
+            fraction = user_total / receipt_total if receipt_total > 0 else 0
+            tax = fraction * receipt_tax
+
+            return tax
+        
+        except User.DoesNotExist:
+            raise ValidationError(f"User {user_id} not found")
+        
+        except Receipt.DoesNotExist:
+            raise ValidationError(f"Receipt {receipt_id} not found")

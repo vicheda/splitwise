@@ -28,55 +28,58 @@ class ReceiptService:
     # output: 
     @staticmethod
     def create_receipt(group_leader_id: UUID, name: str, items: List[ItemInput], subtotal: Decimal, tax: Decimal, tip: Decimal, receipt_image_url: str) -> Receipt:
-
-        # Check validity of inputs
-        if tax < 0 or tip < 0:
-            raise ValidationError("Tax and tip cannot be negative.")
-        if not User.objects.filter(user_id=group_leader_id).exists():
-            raise ValidationError("Group leader does not exist.")
-        
-        # Make sure rollbacks are applied if creation errors
-        with transaction.atomic():
-
-            # Get the group leader
-            group_leader = User.objects.get(user_id = group_leader_id)
-
-            # Create the receipt object (calculate subtotal after parsing items)
-            receipt = Receipt.objects.create(group_leader_id = group_leader,
-                                             name = name,
-                                             subtotal = subtotal,
-                                             tax = tax,
-                                             tip = tip,
-                                             receipt_image_url = receipt_image_url)
-            receipt_id = receipt.receipt_id
-
-            # Add leader to receipt
-            ReceiptService.add_user_to_receipt(receipt_id, group_leader_id)
+        try: 
+            # Check validity of inputs
+            if tax < 0 or tip < 0:
+                raise ValidationError("Tax and tip cannot be negative.")
+            if not User.objects.filter(user_id=group_leader_id).exists():
+                raise ValidationError("Group leader does not exist.")
             
-            # Create items and calculate subtotal
-            for item_data in items:
+            # Make sure rollbacks are applied if creation errors
+            with transaction.atomic():
 
-                name = item_data.name
-                price = item_data.price
-                # quantity = item_data.quantity
+                # Get the group leader
+                group_leader = User.objects.get(user_id = group_leader_id)
 
-                if price < 0:
-                    raise ValidationError(f"Item '{name}' has negative price.")
-                # if quantity <= 0:
-                #     raise ValidationError(f"Item '{name}' must have quantity > 0.")
+                # Create the receipt object (calculate subtotal after parsing items)
+                receipt = Receipt.objects.create(group_leader_id = group_leader,
+                                                name = name,
+                                                subtotal = subtotal,
+                                                tax = tax,
+                                                tip = tip,
+                                                receipt_image_url = receipt_image_url)
+                receipt_id = receipt.receipt_id
+
+                # Add leader to receipt
+                ReceiptService.add_user_to_receipt(receipt_id, group_leader_id)
                 
-                # Create each item and track the subtotal
-                # for i in range(quantity):
-                #     ItemService.create_item(receipt_id, name, price)
-                #     subtotal_tracker += price
-                ItemService.create_item(receipt_id, name, price)
-                
-            # url receipt to join
-            receipt.join_url = f"{settings.FRONTEND_URL}/receipt/join/{receipt_id}"
+                # Create items and calculate subtotal
+                for item_data in items:
 
-            receipt.save()
+                    name = item_data.name
+                    price = item_data.price
+                    # quantity = item_data.quantity
 
-            return receipt
+                    if price < 0:
+                        raise ValidationError(f"Item '{name}' has negative price.")
+                    # if quantity <= 0:
+                    #     raise ValidationError(f"Item '{name}' must have quantity > 0.")
+                    
+                    # Create each item and track the subtotal
+                    # for i in range(quantity):
+                    #     ItemService.create_item(receipt_id, name, price)
+                    #     subtotal_tracker += price
+                    ItemService.create_item(receipt_id, name, price)
+                    
+                # url receipt to join
+                receipt.join_url = f"{settings.FRONTEND_URL}/receipt/join/{receipt_id}"
+
+                receipt.save()
+
+                return receipt
+        except Exception as e:
+            print("REAL ERROR:", repr(e))
+            raise
 
     # update receipt info
     # input: receipt_id, name, subtotal, tax, tip, receipt_image_url

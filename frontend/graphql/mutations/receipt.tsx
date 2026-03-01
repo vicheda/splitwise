@@ -58,4 +58,20 @@ export const ADD_USER_TO_RECEIPT = gql`
     mutation JoinReceipt($receiptId: UUID!, $userId: UUID!) {
         joinReceipt(receiptId: $receiptId, userId: $userId)
     }
+`;        
+
+export const CREATE_CLAIM = gql`
+    mutation CreateClaim($itemId: UUID!, $userId: UUID!) {
+        createClaim(itemId: $itemId, userId: $userId) {
+            claimId
+            itemId
+            userId
+        }
+    }
+`;
+
+export const DELETE_CLAIM = gql`
+    mutation DeleteClaim($claimId: UUID!) {
+        deleteClaim(claimId: $claimId)
+    }
 `;
