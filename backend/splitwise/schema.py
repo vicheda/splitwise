@@ -110,5 +110,9 @@ class Mutation:
     @strawberry.field
     def delete_claim(self, claim_id: UUID) -> bool:
         return ClaimService.delete_claim(claim_id)   
+    
+    @strawberry.mutation
+    def join_receipt(self, receipt_id: UUID, user_id: UUID) -> bool:
+        return ReceiptService.add_user_to_receipt(receipt_id, user_id)
 
 schema = strawberry.Schema(query=Query, mutation=Mutation)
