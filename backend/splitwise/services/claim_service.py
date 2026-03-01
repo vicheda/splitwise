@@ -1,6 +1,7 @@
 from uuid import UUID
 from typing import List
 from django.core.exceptions import ValidationError
+from django.db import transaction
 
 # New linking for organization
 from ..models.user_model import User
@@ -65,3 +66,22 @@ class ClaimService:
         deleted, _ = claims.delete()
         return deleted > 0
     
+    # create a claim with concurrency locking
+    def create_claim(item_id: UUID, user_id: UUID) -> Claims:
+        try:
+            with transaction.atomic(): # 
+                item = Item.objects.select_for_update().get(item_id=item_id) # locks the item row so no other user can touch it until the transaction is complete
+                user = User.objects.get(user_id=user_id)
+
+                # Check if the claim already exists
+                existing_claim = Claims.objects.filter(item_id=item, user_id=user).first()
+                if existing_claim:
+                    raise ValidationError(f"Sorry! {item.name} was just claimed by someone else. Please try claiming another item.")
+
+                claim = Claims.objects.create(item_id=item, user_id=user)
+                return claim
+            
+        except Item.DoesNotExist:
+            raise ValidationError(f"Item {item_id} not found")
+        except User.DoesNotExist:
+            raise ValidationError(f"User {user_id} not found")
