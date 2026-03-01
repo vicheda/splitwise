@@ -68,6 +68,10 @@ class Mutation:
     def create_receipt(self, group_leader_id: UUID, name: str, items: List[ItemInput], subtotal: float, tax: float, tip: float, receipt_image_url: str) -> ReceiptType:
         return ReceiptService.create_receipt(group_leader_id, name, items, subtotal, tax, tip, receipt_image_url)
     
+    @strawberry.field
+    def create_claim(self, item_id: UUID, user_id: UUID) -> ClaimType:
+        return ClaimService.create_claim(item_id, user_id)
+    
     # Update functions - person, receipt, item, claim?
     @strawberry.field
     def update_user(self, user_id: UUID, name: str) -> UserType:
