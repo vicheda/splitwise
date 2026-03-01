@@ -1,9 +1,10 @@
 import JoinReceiptForm from "@/components/organisms/join-receipt-form";
 
-export default function JoinPage({
-  params,
+export default async function JoinPage({
+    params,
 }: {
-  params: { receiptId: string };
+    params: Promise<{ receiptId: string }>;
 }) {
-  return <JoinReceiptForm receiptId={params.receiptId} />;
+    const { receiptId } = await params;
+    return <JoinReceiptForm receiptId={receiptId} />;
 }

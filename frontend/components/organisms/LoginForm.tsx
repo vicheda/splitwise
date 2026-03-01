@@ -53,7 +53,7 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
           username: user.username,
         };
 
-        sessionStorage.setItem("user", JSON.stringify(normalizedUser));
+        localStorage.setItem("user", JSON.stringify(normalizedUser));
         onSuccess(normalizedUser);
 
       } catch (err) {
