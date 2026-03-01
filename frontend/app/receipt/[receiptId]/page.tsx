@@ -55,19 +55,12 @@ export default function ReceiptDetailsPage({
         variables: { receiptId, userId: currentUserId },
         skip: !currentUserId,
         fetchPolicy: "network-only", // force refetch to get latest claims after mutations
+        nextFetchPolicy: "network-only",
     });
 
-    const [createClaimMutation] = useMutation<CreateClaimMutation>(CREATE_CLAIM, {
-        refetchQueries: [
-            { query: GET_USER_CLAIMS_FOR_RECEIPT, variables: { receiptId, userId: currentUserId } },
-        ],
-    });
+    const [createClaimMutation] = useMutation<CreateClaimMutation>(CREATE_CLAIM);
 
-    const [deleteClaimMutation] = useMutation<DeleteClaimMutation>(DELETE_CLAIM, {
-        refetchQueries: [
-            { query: GET_USER_CLAIMS_FOR_RECEIPT, variables: { receiptId, userId: currentUserId } },
-        ],
-    });
+    const [deleteClaimMutation] = useMutation<DeleteClaimMutation>(DELETE_CLAIM);
 
     const handleCreateClaim = async (itemId: string, userId: string): Promise<Claim> => {
         const result = await createClaimMutation({
@@ -94,6 +87,10 @@ export default function ReceiptDetailsPage({
         console.log(itemsQuery.error);
         console.log(claimsQuery.error);
         return <p>Error loading receipt details.</p>;
+    }
+
+    if (!claimsQuery.data && currentUserId) {
+        return <p>Loading claims...</p>;
     }
 
     if (!receiptQuery.data?.getReceipt) {
