@@ -53,3 +53,9 @@ export const DELETE_RECEIPT = gql`
         deleteReceipt(receiptId: $receiptId)
     }
 `;
+
+export const ADD_USER_TO_RECEIPT = gql`
+    mutation JoinReceipt($receiptId: UUID!, $userId: UUID!) {
+        joinReceipt(receiptId: $receiptId, userId: $userId)
+    }
+`;
