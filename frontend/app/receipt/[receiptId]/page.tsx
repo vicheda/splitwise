@@ -20,7 +20,7 @@ type ReceiptItemsQuery = {
 };
 
 type UserClaimsQuery = {
-    getUserClaimsForReceipt: { claimId: string; item: { itemId: string } }[];
+    getUserClaimsForReceipt: { claimId: string; itemId: string }[];
 };
 
 type CreateClaimMutation = {
@@ -54,9 +54,11 @@ export default function ReceiptDetailsPage({
     const claimsQuery = useQuery<UserClaimsQuery>(GET_USER_CLAIMS_FOR_RECEIPT, {
         variables: { receiptId, userId: currentUserId },
         skip: !currentUserId,
+        fetchPolicy: "network-only", // force refetch to get latest claims after mutations
     });
 
     const [createClaimMutation] = useMutation<CreateClaimMutation>(CREATE_CLAIM);
+
     const [deleteClaimMutation] = useMutation<DeleteClaimMutation>(DELETE_CLAIM);
 
     const handleCreateClaim = async (itemId: string, userId: string): Promise<Claim> => {
@@ -108,10 +110,7 @@ export default function ReceiptDetailsPage({
                 receipt={receiptQuery.data.getReceipt}
                 items={itemsQuery.data.getReceiptItems}
                 currentUserId={currentUserId}
-                initialClaims={claimsQuery.data?.getUserClaimsForReceipt.map((c) => ({
-                    claimId: c.claimId,
-                    itemId: c.item.itemId,
-                })) ?? []}
+                initialClaims={claimsQuery.data?.getUserClaimsForReceipt ?? []}
                 onCreateClaim={handleCreateClaim}
                 onDeleteClaim={handleDeleteClaim}
             />

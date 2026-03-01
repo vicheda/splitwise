@@ -4,24 +4,22 @@ import { Receipt } from '@/types/Receipt';
 import { Item } from '@/types/Item';
 import { Claim } from '@/types/Claim';
 import { QrCode } from "../atoms/qr-code";
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useRef, useEffect, useMemo } from "react";
 
 type ReceiptDetailsProps = {
     receipt: Receipt;
     items: Item[];
     currentUserId: string;
     initialClaims: { claimId: string; itemId: string }[];
-    // Match schema: create_claim(item_id, user_id) -> ClaimType
     onCreateClaim: (itemId: string, userId: string) => Promise<Claim>;
-    // Match schema: delete_claim(claim_id) -> bool
     onDeleteClaim: (claimId: string) => Promise<boolean>;
 };
 
 interface ItemClaimState {
-    claimId: string | null;   // null = not claimed by current user
-    isPending: boolean;       // request is in-flight
-    isLockedByOther: boolean; // another user's claim is in-flight (set by real-time update)
-    claimedByCount: number;   // total number of users who claimed this item (for split display)
+    claimId: string | null;
+    isPending: boolean;
+    isLockedByOther: boolean;
+    claimedByCount: number;
 }
 
 function formatCurrency(amount: number) {
@@ -38,10 +36,19 @@ export default function ReceiptDetails({
 }: ReceiptDetailsProps) {
     const [copyFeedback, setCopyFeedback] = useState<string>("");
 
-    // Track claim state per item
+    // 1. filter out non-item items and memoize it so it doesn't cause render loops
+    const safeItems = useMemo(() => {
+        return items?.filter((item) => {
+            if (!item) return false;
+            const name = item.name.toLowerCase();
+            return !name.includes("total") && !name.includes("cash") && !name.includes("change");
+        }) || [];
+    }, [items]);
+
+    // track claim state per item
     const [claimStates, setClaimStates] = useState<Record<string, ItemClaimState>>(() =>
         Object.fromEntries(
-            items.map((item) => {
+            safeItems.map((item) => {
                 const existing = initialClaims.find((c) => c.itemId === item.itemId);
                 return [
                     item.itemId,
@@ -56,26 +63,25 @@ export default function ReceiptDetails({
         )
     );
 
-    // Re-sync state if initialClaims loads after the component mounts
+    // sync server claims into local state on mount / re-navigation.
     useEffect(() => {
-        if (initialClaims.length === 0) return;
-        setClaimStates((prev) =>
+        setClaimStates(
             Object.fromEntries(
-                items.map((item) => {
+                safeItems.map((item) => {
                     const existing = initialClaims.find((c) => c.itemId === item.itemId);
                     return [
                         item.itemId,
                         {
-                            // preserve any pending state from user interaction
-                            ...prev[item.itemId],
                             claimId: existing?.claimId ?? null,
+                            isPending: false,
+                            isLockedByOther: false,
                             claimedByCount: existing ? 1 : 0,
                         },
                     ];
                 })
             )
         );
-    }, [initialClaims]);
+    }, [initialClaims, safeItems]);
 
     const handleCopyUrl = () => {
         navigator.clipboard.writeText(receipt.joinUrl)
@@ -90,29 +96,30 @@ export default function ReceiptDetails({
             });
     };
 
-    // Calculate the current user's subtotal from their claimed items
-    const mySubtotal = items.reduce((sum, item) => {
+    // calculate the current user's subtotal 
+    const mySubtotal = safeItems.reduce((sum, item) => {
         const state = claimStates[item.itemId];
-        if (state.claimId === null) return sum;
+        if (!state || state.claimId === null) return sum;
         const share = state.claimedByCount > 0 ? item.price / state.claimedByCount : item.price;
         return sum + share;
     }, 0);
 
-    // Tax and tip are proportional to the user's share of the subtotal
     const proportion = receipt.subtotal > 0 ? mySubtotal / receipt.subtotal : 0;
     const myTax = receipt.tax * proportion;
     const myTip = receipt.tip * proportion;
     const myTotal = mySubtotal + myTax + myTip;
 
-    const handleClaimToggle = useCallback(async (item: Item) => {
-        const state = claimStates[item.itemId];
+    // keep ref to the latest claimStates so handleClaimToggle always reads fresh data
+    const claimStatesRef = useRef(claimStates);
+    claimStatesRef.current = claimStates;
 
-        // Block if any request is in-flight on this item
-        if (state.isPending || state.isLockedByOther) return;
+    const handleClaimToggle = useCallback(async (item: Item) => {
+        const state = claimStatesRef.current[item.itemId];
+
+        if (!state || state.isPending || state.isLockedByOther) return;
 
         const isClaimed = state.claimId !== null;
 
-        // Optimistically set pending
         setClaimStates((prev) => ({
             ...prev,
             [item.itemId]: { ...prev[item.itemId], isPending: true },
@@ -120,7 +127,6 @@ export default function ReceiptDetails({
 
         try {
             if (isClaimed) {
-                // delete_claim(claim_id)
                 await onDeleteClaim(state.claimId!);
                 setClaimStates((prev) => ({
                     ...prev,
@@ -132,7 +138,6 @@ export default function ReceiptDetails({
                     },
                 }));
             } else {
-                // create_claim(item_id, user_id)
                 const newClaim = await onCreateClaim(item.itemId, currentUserId);
                 setClaimStates((prev) => ({
                     ...prev,
@@ -146,20 +151,17 @@ export default function ReceiptDetails({
             }
         } catch (err) {
             console.error("Failed to update claim: ", err);
-            // Rollback pending on failure
             setClaimStates((prev) => ({
                 ...prev,
                 [item.itemId]: { ...prev[item.itemId], isPending: false },
             }));
         }
-    }, [claimStates, currentUserId, onCreateClaim, onDeleteClaim]);
+    }, [currentUserId, onCreateClaim, onDeleteClaim]);
 
     return (
         <div className="receipt-details-page">
-            {/* receipt name */}
             <h1>{receipt.name}</h1>
 
-            {/* QR code invite members */}
             <section>
                 <h2>Invite Members</h2>
                 <p>Scan the QR code below to join this receipt:</p>
@@ -168,7 +170,6 @@ export default function ReceiptDetails({
                 {copyFeedback && <p>{copyFeedback}</p>}
             </section>
 
-            {/* receipt members */}
             <section>
                 <h2>Members</h2>
                 <p>Group Leader: {receipt.groupLeaderId.name}</p>
@@ -179,7 +180,6 @@ export default function ReceiptDetails({
                 </ul>
             </section>
 
-            {/* your share summary */}
             <section>
                 <h2>Your Share</h2>
                 <p>Subtotal: {formatCurrency(mySubtotal)}</p>
@@ -188,12 +188,11 @@ export default function ReceiptDetails({
                 <p><strong>Total: {formatCurrency(myTotal)}</strong></p>
             </section>
 
-            {/* receipt items with claims */}
             <section>
                 <h2>Items</h2>
                 <ul>
-                    {items.map((item) => {
-                        const state = claimStates[item.itemId];
+                    {safeItems.map((item) => {
+                        const state = claimStates[item.itemId] || { claimId: null, isPending: false, isLockedByOther: false, claimedByCount: 0 };
                         const isClaimed = state.claimId !== null;
                         const isDisabled = state.isPending || state.isLockedByOther;
                         const splitCount = state.claimedByCount;
