@@ -55,6 +55,10 @@ class Query:
     def get_user_by_username(self, username: str) -> UserType:
         return UserService.get_user_by_username(username)
     
+    @strawberry.field
+    def get_user_claims_for_receipt(self, receipt_id: UUID, user_id: UUID) -> list[ClaimType]:
+        return ClaimService.get_user_claims_for_receipt(receipt_id, user_id)
+    
 
 @strawberry.type
 class Mutation:
@@ -67,6 +71,10 @@ class Mutation:
     @strawberry.field
     def create_receipt(self, group_leader_id: UUID, name: str, items: List[ItemInput], subtotal: float, tax: float, tip: float, receipt_image_url: str) -> ReceiptType:
         return ReceiptService.create_receipt(group_leader_id, name, items, subtotal, tax, tip, receipt_image_url)
+    
+    @strawberry.field
+    def create_claim(self, item_id: UUID, user_id: UUID) -> ClaimType:
+        return ClaimService.create_claim(item_id, user_id)
     
     # Update functions - person, receipt, item, claim?
     @strawberry.field
@@ -109,6 +117,18 @@ class Mutation:
 
     @strawberry.field
     def delete_claim(self, claim_id: UUID) -> bool:
-        return ClaimService.delete_claim(claim_id)   
+        return ClaimService.delete_claim(claim_id)
+    
+    @strawberry.field
+    def calculate_user_subtotal(self, user_id: UUID) -> float:
+        return ClaimService.calculate_user_subtotal(user_id)
+    
+    @strawberry.field
+    def calculate_user_tax(self, user_id: UUID, receipt_id: UUID) -> float:
+        return ClaimService.calculate_user_tax(user_id, receipt_id)
+    
+    @strawberry.field
+    def calculate_user_tip(self, user_id: UUID, receipt_id: UUID) -> float:
+        return ClaimService.calculate_user_tip(user_id, receipt_id)
 
 schema = strawberry.Schema(query=Query, mutation=Mutation)

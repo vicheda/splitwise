@@ -12,4 +12,4 @@ class Claims(models.Model):
     user_id = models.ForeignKey(User, on_delete=models.CASCADE, related_name='claims')
 
     def __str__(self):
-        return f"{self.user_id} claims {self.amount_claimed} for {self.item.name}"
+        return f"{self.user_id} claims for {self.item_id.name} on {self.item_id.receipt_id.name}"
