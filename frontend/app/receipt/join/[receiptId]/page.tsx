@@ -1,14 +1,9 @@
+import JoinReceiptForm from "@/components/organisms/join-receipt-form";
 
-import { use } from "react";
 export default function JoinPage({
-    params,
+  params,
 }: {
-    params: Promise<{ receiptId: string }>;
+  params: { receiptId: string };
 }) {
-    // retrieve receipt id from the path parameter
-    const { receiptId } = use(params);
-
-    return (
-        <div>You have found the receipt page!</div>
-    );
+  return <JoinReceiptForm receiptId={params.receiptId} />;
 }
