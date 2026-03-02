@@ -183,7 +183,7 @@ body {
   width: 280px;
   background: var(--surface);
   border-right: 1px solid var(--border);
-  padding: 24px;
+  padding: 12px;
 }
 .sidebar-nav {
   display: flex;
@@ -194,11 +194,6 @@ body {
   display: flex;
   flex-direction: column;
   gap: 12px;
-}
-.sidebar-footer {
-  /* display: flex; */
-  /* flex-direction: column; */
-  /* gap: 8px; */
 }
 .main-content {
   flex: 1;
