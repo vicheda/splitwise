@@ -200,3 +200,13 @@ class ReceiptService:
             return False
         except User.DoesNotExist:
             return False
+
+    @staticmethod
+    def get_receipt_item_names(receipt_id: UUID) -> List[str]:
+        try:
+            receipt = Receipt.objects.prefetch_related('items').get(receipt_id=receipt_id)
+            items = receipt.items.all()
+            return items
+        except Receipt.DoesNotExist:
+            raise ValidationError(f"Receipt {receipt_id} not found")
+    
