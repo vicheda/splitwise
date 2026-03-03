@@ -25,8 +25,8 @@ function OcrItemCard({
     const [price, setPrice] = useState(item.price.toString());
 
     return (
-        <div>
-            <p>Scanned — review &amp; confirm</p>
+        <div className="flex flex-col gap-2 rounded border border-[var(--border)] p-3">
+            <p className="text-xs font-semibold uppercase text-[var(--text-muted)]">Scanned — review &amp; confirm</p>
             <FormField
                 label="Item Name"
                 value={name}
@@ -43,7 +43,7 @@ function OcrItemCard({
                 placeholder="0.00"
                 id={`ocr-price-${item.name}`}
             />
-            <div>
+            <div className = "flex flex-wrap gap-2">
                 <Button
                     variant="primary"
                     onClick={() => onAdd({ itemId: item.itemId, name, price: parseFloat(price) })}
@@ -196,42 +196,47 @@ export default function CreateReceiptDetailsPage() {
     }
 
     return (
-        <div className="upload-receipt-page">
-            <Link href="/receipt/create">Go back</Link>
-            <h1>Receipt Details</h1>
+        <div className="mx-auto max-w-[900px] px-5 pt-8 pb-10">
+            <div className="flex flex-col gap-5 rounded-xl border border-[var(--border)] p-5">
+                <header className="flex flex-col gap-2">
+                    <Link href="/receipt/create" className="text-sm text-gray-500 mb-2">Go back</Link>
+                    <h1 className="text-2xl font-bold">Receipt Details</h1>
+                </header>
 
             {ocrError && <p className="error">{ocrError}</p>}
             
-            <FormField
-                label="Subtotal"
-                value={subtotal}
-                onChange={setSubtotal}
-                type="input"
-                placeholder="0.00"
-                id="receipt-subtotal"
-            />
-            <FormField
-                label="Tax"
-                value={tax}
-                onChange={setTax}
-                type="input"
-                placeholder="0.00"
-                id="receipt-tax"
-            />
-            <FormField
-                label="Tip"
-                value={tip}
-                onChange={setTip}
-                type="input"
-                placeholder="0.00"
-                id="receipt-tip"
-            />
+            <section className="grid gap-3 md:grid-cols-3">
+                <FormField
+                    label="Subtotal"
+                    value={subtotal}
+                    onChange={setSubtotal}
+                    type="input"
+                    placeholder="0.00"
+                    id="receipt-subtotal"
+                />
+                <FormField
+                    label="Tax"
+                    value={tax}
+                    onChange={setTax}
+                    type="input"
+                    placeholder="0.00"
+                    id="receipt-tax"
+                />
+                <FormField
+                    label="Tip"
+                    value={tip}
+                    onChange={setTip}
+                    type="input"
+                    placeholder="0.00"
+                    id="receipt-tip"
+                />
+            </section>
 
             {/* add items */}
             {ocrItems.length > 0 && (
-                <section className="ocr-items-section">
-                    <h2>Review Scanned Items ({ocrItems.length} remaining)</h2>
-                    <div>
+                <section className="flex flex-col gap-3">
+                    <h2 className="text-base font-semibold">Review Scanned Items ({ocrItems.length} remaining)</h2>
+                    <div className="grid gap-3 md:grid-cols-2">
                         {ocrItems.map((item) => (
                             <OcrItemCard
                                 key={item.itemId}
@@ -245,7 +250,7 @@ export default function CreateReceiptDetailsPage() {
             )}
 
             <section className="add-items-section">
-                <h2>Add Items</h2>
+                <h2 className="text-base font-semibold">Add Items</h2>
                 <FormField
                     label="Item Name"
                     value={itemName}
@@ -268,7 +273,7 @@ export default function CreateReceiptDetailsPage() {
             {/* list of added items */}
             {confirmedItems.length > 0 && (
                 <section className="confirmed-items-section">
-                    <h2> Confirmed Items ({confirmedItems.length})</h2>
+                    <h2 className="text-base font-semibold">Confirmed Items ({confirmedItems.length})</h2>
                     <ul>
                         {confirmedItems.map((item) => (
                             <li key={item.itemId}>
@@ -286,6 +291,8 @@ export default function CreateReceiptDetailsPage() {
                 </Button>
                 {error && <p>Error creating receipt: {error.message}</p>}
             </div>
+        </div>
+
         </div>
     );
 }

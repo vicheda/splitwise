@@ -1,9 +1,8 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { LoginForm } from "@/components/organisms/LoginForm";
 import { ReceiptList } from "@/components/organisms/receipt-list";
-import { Button } from "@/components/atoms/button";
+import { Sidebar } from "@/components/organisms/sidebar";
 
 export default function Home() {
   const router = useRouter();
@@ -35,25 +34,13 @@ export default function Home() {
   };
 
   return (
-      <div className="container mx-auto p-4">
-        <div className="flex justify-between items-center mb-6">
-          <h1 className="text-2xl font-bold">My Receipts</h1>
-          
-          <Button 
-            variant="danger" 
-            onClick={handleLogout}
-          >
-            Logout
-          </Button>
+      <div className="main-layout">
+        <Sidebar onLogout={handleLogout} />
+        <main className="main-content">
+        <div className="container mx-auto p-4">          
+          <ReceiptList userId={user.id} onReceiptClick={handleReceiptClick} />
         </div>
-
-        <ReceiptList userId={user.id} onReceiptClick={handleReceiptClick} />
-        
-        <div className="mt-6">
-          <Button onClick={() => router.push('/receipt/create')}>
-            Create New Receipt
-          </Button>
-        </div>
-      </div> 
-      );
+      </main>
+    </div>
+    );
 }

@@ -4,13 +4,11 @@ import { useState } from "react";
 import { useMutation } from "@apollo/client/react";
 import { Button } from "@/components/atoms/button";
 import { FormField } from "@/components/molecules/form-field";
-import { Input } from "@/components/atoms/input";
-import { Label } from "@/components/atoms/label";
 import { CREATE_USER } from "@/graphql/mutations/user";
 
 
 interface CreateUserFormProps {
-    onSuccess: (user: { id: string; name: string }) => void;
+    onSuccess: (user: { id: string; username: string }) => void;
 }
 
 export function CreateUserForm({ onSuccess }: CreateUserFormProps) {
@@ -46,10 +44,12 @@ export function CreateUserForm({ onSuccess }: CreateUserFormProps) {
     };
 
     return (
-        <div>
-        <h1 className="text-2xl font-bold mb-4">Create User</h1>
+        <div className="space-y-4">
+            <div>
+                <h1 className="text-2xl font-bold mb-4">Create User</h1>
+            </div>
 
-        <form onSubmit={handleSubmit}>
+        <form onSubmit={handleSubmit} className="space-y-4">
             <FormField
                 label="Name"
                 value={name}
@@ -71,7 +71,7 @@ export function CreateUserForm({ onSuccess }: CreateUserFormProps) {
                 <p style={{ color: "red", fontSize: "14px" }}>{error}</p>
             )}
 
-            <Button type="submit" disabled={loading}>
+            <Button type="submit" disabled={loading} className="w-full">
                 {loading ? "Creating..." : "Create Account"}
             </Button>
         </form>

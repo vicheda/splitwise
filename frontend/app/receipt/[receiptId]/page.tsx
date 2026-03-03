@@ -2,7 +2,6 @@
 
 import { use } from "react";
 import ReceiptDetails from "@/components/organisms/ReceiptDetails";
-import Link from "next/link";
 import { useQuery, useMutation } from "@apollo/client/react";
 import { GET_RECEIPT, GET_RECEIPT_ITEMS } from "@/graphql/queries/receipt";
 import { GET_USER_CLAIMS_FOR_RECEIPT } from "@/graphql/queries/receipt";
@@ -103,7 +102,6 @@ export default function ReceiptDetailsPage({
 
     return (
         <div className="flex flex-col">
-            <Link href="/">Go back</Link>
             <ReceiptDetails
                 receipt={receiptQuery.data.getReceipt}
                 items={itemsQuery.data.getReceiptItems}
