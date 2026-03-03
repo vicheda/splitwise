@@ -59,7 +59,7 @@ class ReceiptConsumer(AsyncWebsocketConsumer):
         with transaction.atomic():
             # 1. Lock the item row to update the count safely
             item = Item.objects.select_for_update().get(item_id=item_uuid)
-            user = User.objects.get(id=user_uuid)
+            user = User.objects.get(user_id=user_uuid)
 
             # 2. Check if this specific user already claimed this item
             # get_or_create is naturally atomic within a transaction

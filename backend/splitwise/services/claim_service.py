@@ -96,21 +96,24 @@ class ClaimService:
                 item.num_claims += 1
                 item.save()
 
-                channel_layer = get_channel_layer()
-                async_to_sync(channel_layer.group_send)(
-                    f"receipt_{item.receipt_id_id}", # The room ID
-                    {
-                        "type": "broadcast_claim", # This calls the method in consumers.py
-                        "item_id": str(item_id),
-                        "user_id": str(user_id)
-                    }
-                )
-
-                return claim
             except Item.DoesNotExist:
                 raise ValidationError(f"Item {item_id} not found")
             except User.DoesNotExist:
                 raise ValidationError(f"User {user_id} not found")
+            
+        channel_layer = get_channel_layer()
+        async_to_sync(channel_layer.group_send)(
+            f"receipt_{item.receipt_id_id}", # The room ID
+            {
+                "type": "broadcast_claim", # This calls the method in consumers.py
+                "item_id": str(item_id),
+                "user_id": str(user_id)
+            }
+        )
+        
+        return claim
+
+
 
     @staticmethod
     def calculate_user_subtotal(user_id: UUID) -> float:

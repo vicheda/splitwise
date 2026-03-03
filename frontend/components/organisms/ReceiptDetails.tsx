@@ -37,45 +37,46 @@ export default function ReceiptDetails({
     onDeleteClaim,
 }: ReceiptDetailsProps) {
     const [copyFeedback, setCopyFeedback] = useState<string>("");
+    const [pendingId, setPendingId] = useState<string | null>(null);
 
     // Track claim state per item
-    const [claimStates, setClaimStates] = useState<Record<string, ItemClaimState>>(() =>
-        Object.fromEntries(
-            items.map((item) => {
-                const existing = initialClaims.find((c) => c.itemId === item.itemId);
-                return [
-                    item.itemId,
-                    {
-                        claimId: existing?.claimId ?? null,
-                        isPending: false,
-                        isLockedByOther: false,
-                        claimedByCount: existing ? 1 : 0,
-                    },
-                ];
-            })
-        )
-    );
+    // const [claimStates, setClaimStates] = useState<Record<string, ItemClaimState>>(() =>
+    //     Object.fromEntries(
+    //         items.map((item) => {
+    //             const existing = initialClaims.find((c) => c.itemId === item.itemId);
+    //             return [
+    //                 item.itemId,
+    //                 {
+    //                     claimId: existing?.claimId ?? null,
+    //                     isPending: false,
+    //                     isLockedByOther: false,
+    //                     claimedByCount: existing ? 1 : 0,
+    //                 },
+    //             ];
+    //         })
+    //     )
+    // );
 
     // Re-sync state if initialClaims loads after the component mounts
-    useEffect(() => {
-        if (initialClaims.length === 0) return;
-        setClaimStates((prev) =>
-            Object.fromEntries(
-                items.map((item) => {
-                    const existing = initialClaims.find((c) => c.itemId === item.itemId);
-                    return [
-                        item.itemId,
-                        {
-                            // preserve any pending state from user interaction
-                            ...prev[item.itemId],
-                            claimId: existing?.claimId ?? null,
-                            claimedByCount: existing ? 1 : 0,
-                        },
-                    ];
-                })
-            )
-        );
-    }, [initialClaims]);
+    // useEffect(() => {
+    //     if (initialClaims.length === 0) return;
+    //     setClaimStates((prev) =>
+    //         Object.fromEntries(
+    //             items.map((item) => {
+    //                 const existing = initialClaims.find((c) => c.itemId === item.itemId);
+    //                 return [
+    //                     item.itemId,
+    //                     {
+    //                         // preserve any pending state from user interaction
+    //                         ...prev[item.itemId],
+    //                         claimId: existing?.claimId ?? null,
+    //                         claimedByCount: existing ? 1 : 0,
+    //                     },
+    //                 ];
+    //             })
+    //         )
+    //     );
+    // }, [initialClaims]);
 
     const handleCopyUrl = () => {
         navigator.clipboard.writeText(receipt.joinUrl)
@@ -92,67 +93,91 @@ export default function ReceiptDetails({
 
     // Calculate the current user's subtotal from their claimed items
     const mySubtotal = items.reduce((sum, item) => {
-        const state = claimStates[item.itemId];
-        if (state.claimId === null) return sum;
-        const share = state.claimedByCount > 0 ? item.price / state.claimedByCount : item.price;
-        return sum + share;
-    }, 0);
+            // Check if I have a claim for this item in the props
+            const myClaim = initialClaims.find(c => c.itemId === item.itemId);
+            if (!myClaim) return sum;
 
+            // If split among multiple people, divide price by numClaims
+            const share = item.numClaims > 0 ? item.price / item.numClaims : item.price;
+            return sum + share;
+        }, 0);
+        
     // Tax and tip are proportional to the user's share of the subtotal
     const proportion = receipt.subtotal > 0 ? mySubtotal / receipt.subtotal : 0;
     const myTax = receipt.tax * proportion;
     const myTip = receipt.tip * proportion;
     const myTotal = mySubtotal + myTax + myTip;
 
-    const handleClaimToggle = useCallback(async (item: Item) => {
-        const state = claimStates[item.itemId];
+    const handleClaimToggle = async (item: Item) => {
+            if (pendingId) return;
 
-        // Block if any request is in-flight on this item
-        if (state.isPending || state.isLockedByOther) return;
+            const existingClaim = initialClaims.find(c => c.itemId === item.itemId);
+            setPendingId(item.itemId);
 
-        const isClaimed = state.claimId !== null;
-
-        // Optimistically set pending
-        setClaimStates((prev) => ({
-            ...prev,
-            [item.itemId]: { ...prev[item.itemId], isPending: true },
-        }));
-
-        try {
-            if (isClaimed) {
-                // delete_claim(claim_id)
-                await onDeleteClaim(state.claimId!);
-                setClaimStates((prev) => ({
-                    ...prev,
-                    [item.itemId]: {
-                        ...prev[item.itemId],
-                        claimId: null,
-                        isPending: false,
-                        claimedByCount: Math.max(0, prev[item.itemId].claimedByCount - 1),
-                    },
-                }));
-            } else {
-                // create_claim(item_id, user_id)
-                const newClaim = await onCreateClaim(item.itemId, currentUserId);
-                setClaimStates((prev) => ({
-                    ...prev,
-                    [item.itemId]: {
-                        ...prev[item.itemId],
-                        claimId: newClaim.claimId,
-                        isPending: false,
-                        claimedByCount: prev[item.itemId].claimedByCount + 1,
-                    },
-                }));
+            try {
+                if (existingClaim) {
+                    await onDeleteClaim(existingClaim.claimId);
+                } else {
+                    await onCreateClaim(item.itemId, currentUserId);
+                }
+                // SUCCESS: We don't set state here! 
+                // The Page.tsx WebSocket hears the broadcast, refetches, 
+                // and this component re-renders with new props automatically.
+            } catch (err) {
+                console.error("Action failed:", err);
+            } finally {
+                setPendingId(null);
             }
-        } catch (err) {
-            console.error("Failed to update claim: ", err);
-            // Rollback pending on failure
-            setClaimStates((prev) => ({
-                ...prev,
-                [item.itemId]: { ...prev[item.itemId], isPending: false },
-            }));
-        }
-    }, [claimStates, currentUserId, onCreateClaim, onDeleteClaim]);
+        };
+    // const handleClaimToggle = useCallback(async (item: Item) => {
+    //     const state = claimStates[item.itemId];
+
+    //     // Block if any request is in-flight on this item
+    //     if (state.isPending || state.isLockedByOther) return;
+
+    //     const isClaimed = state.claimId !== null;
+
+    //     // Optimistically set pending
+    //     setClaimStates((prev) => ({
+    //         ...prev,
+    //         [item.itemId]: { ...prev[item.itemId], isPending: true },
+    //     }));
+
+    //     try {
+    //         if (isClaimed) {
+    //             // delete_claim(claim_id)
+    //             await onDeleteClaim(state.claimId!);
+    //             setClaimStates((prev) => ({
+    //                 ...prev,
+    //                 [item.itemId]: {
+    //                     ...prev[item.itemId],
+    //                     claimId: null,
+    //                     isPending: false,
+    //                     claimedByCount: Math.max(0, prev[item.itemId].claimedByCount - 1),
+    //                 },
+    //             }));
+    //         } else {
+    //             // create_claim(item_id, user_id)
+    //             const newClaim = await onCreateClaim(item.itemId, currentUserId);
+    //             setClaimStates((prev) => ({
+    //                 ...prev,
+    //                 [item.itemId]: {
+    //                     ...prev[item.itemId],
+    //                     claimId: newClaim.claimId,
+    //                     isPending: false,
+    //                     claimedByCount: prev[item.itemId].claimedByCount + 1,
+    //                 },
+    //             }));
+    //         }
+    //     } catch (err) {
+    //         console.error("Failed to update claim: ", err);
+    //         // Rollback pending on failure
+    //         setClaimStates((prev) => ({
+    //             ...prev,
+    //             [item.itemId]: { ...prev[item.itemId], isPending: false },
+    //         }));
+    //     }
+    // }, [claimStates, currentUserId, onCreateClaim, onDeleteClaim]);
 
     return (
         <div className="receipt-details-page">
@@ -193,33 +218,27 @@ export default function ReceiptDetails({
                 <h2>Items</h2>
                 <ul>
                     {items.map((item) => {
-                        const state = claimStates[item.itemId];
-                        const isClaimed = state.claimId !== null;
-                        const isDisabled = state.isPending || state.isLockedByOther;
-                        const splitCount = state.claimedByCount;
-                        const myShare = isClaimed && splitCount > 1
-                            ? item.price / splitCount
-                            : null;
+                        const myClaim = initialClaims.find(c => c.itemId === item.itemId);
+                        const isClaimedByMe = !!myClaim;
+                        const isSaving = pendingId === item.itemId;
 
                         return (
-                            <li key={item.itemId}>
+                            <li key={item.itemId} style={{ marginBottom: '10px', listStyle: 'none' }}>
                                 <input
                                     type="checkbox"
-                                    checked={isClaimed}
-                                    disabled={isDisabled}
+                                    checked={isClaimedByMe}
+                                    disabled={isSaving}
                                     onChange={() => handleClaimToggle(item)}
                                 />
-                                <span>{item.name}</span>
+                                <strong style={{ margin: '0 10px' }}>{item.name}</strong>
                                 <span>{formatCurrency(item.price)}</span>
+                                
+                                <span style={{ marginLeft: '15px', color: '#666', fontSize: '0.9em' }}>
+                                    {/* Level 2: Real-time Concurrency Proof */}
+                                    {item.numClaims} {item.numClaims === 1 ? 'claim' : 'claims'} total
+                                </span>
 
-                                {myShare !== null && (
-                                    <span>(you pay {formatCurrency(myShare)})</span>
-                                )}
-                                {splitCount > 1 && (
-                                    <span>Split {splitCount} ways</span>
-                                )}
-                                {state.isPending && <span>Saving...</span>}
-                                {state.isLockedByOther && <span>🔒 Locked</span>}
+                                {isSaving && <span style={{ marginLeft: '10px' }}>Saving...</span>}
                             </li>
                         );
                     })}

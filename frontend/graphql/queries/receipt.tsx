@@ -28,6 +28,7 @@ export const GET_RECEIPT_ITEMS = gql`
       itemId
       name
       price
+      numClaims
     }
   }
 `;

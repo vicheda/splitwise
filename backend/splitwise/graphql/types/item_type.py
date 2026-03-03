@@ -7,3 +7,4 @@ class ItemType:
     receipt_id: str
     name: str
     price: Decimal
+    num_claims: int

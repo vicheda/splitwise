@@ -1,6 +1,6 @@
 "use client";
 
-import { use } from "react";
+import { use, useMemo } from "react";
 import ReceiptDetails from "@/components/organisms/ReceiptDetails";
 import Link from "next/link";
 import { useQuery, useMutation } from "@apollo/client/react";
@@ -51,16 +51,23 @@ export default function ReceiptDetailsPage({
 
     const itemsQuery = useQuery<ReceiptItemsQuery>(GET_RECEIPT_ITEMS, {
         variables: { receiptId },
+        fetchPolicy: "cache-and-network",
+        notifyOnNetworkStatusChange: true,
     });
 
     const claimsQuery = useQuery<UserClaimsQuery>(GET_USER_CLAIMS_FOR_RECEIPT, {
         variables: { receiptId, userId: currentUserId },
         skip: !currentUserId,
+        fetchPolicy: "cache-and-network",
+        notifyOnNetworkStatusChange: true,
     });
 
-    const [createClaimMutation] = useMutation<CreateClaimMutation>(CREATE_CLAIM);
-    const [deleteClaimMutation] = useMutation<DeleteClaimMutation>(DELETE_CLAIM);
-
+    const [createClaimMutation] = useMutation<CreateClaimMutation>(CREATE_CLAIM, {
+            refetchQueries: [GET_USER_CLAIMS_FOR_RECEIPT, GET_RECEIPT_ITEMS]
+        });
+    const [deleteClaimMutation] = useMutation<DeleteClaimMutation>(DELETE_CLAIM, {
+        refetchQueries: [GET_USER_CLAIMS_FOR_RECEIPT, GET_RECEIPT_ITEMS]
+    });
     // Websocket connection for session synchronization
     useEffect(() => {
         // 1. Establish the connection to the Django Channels room
@@ -71,19 +78,21 @@ export default function ReceiptDetailsPage({
 
         socket.onmessage = (event) => {
             const data = JSON.parse(event.data);
-            
-            if (data.type === 'item_claimed') {
-                itemsQuery.refetch(); 
-                console.log(`User ${data.user_id} claimed item ${data.item_id}`);
+            if (data.type === 'item_claimed' || data.type === 'item_unclaimed') {
+                console.log("Syncing claim for item:", data.item_id);
+                // Add a tiny delay or ensure refetch is called
+                if (data.user_id !== currentUserId) {
+                    itemsQuery.refetch();
+                    claimsQuery.refetch();
+                }            
             }
         };
-
         socket.onclose = () => console.log("Left Receipt Lobby");
 
         return () => {
             socket.close();
         };
-    }, [receiptId, itemsQuery]);
+    }, [receiptId, currentUserId]);
 
     const handleCreateClaim = async (itemId: string, userId: string): Promise<Claim> => {
         const result = await createClaimMutation({
@@ -92,11 +101,11 @@ export default function ReceiptDetailsPage({
 
         if (result.data?.createClaim) {
             // Notify the lobby that a claim happened
-            socketRef.current?.send(JSON.stringify({
-                action: 'claim_item',
-                item_id: itemId,
-                user_id: userId
-            }));
+            // socketRef.current?.send(JSON.stringify({
+            //     action: 'claim_item',
+            //     item_id: itemId,
+            //     user_id: userId
+            // }));
             return result.data.createClaim;
         } 
         throw new Error("Failed to create claim");
@@ -110,8 +119,19 @@ export default function ReceiptDetailsPage({
         return result.data.deleteClaim;
     };
 
+    const memoizedClaims = useMemo(() => {
+        return claimsQuery.data?.getUserClaimsForReceipt.map((c) => ({
+            claimId: c.claimId,
+            itemId: c.item?.itemId,
+        })) ?? [];
+    }, [claimsQuery.data]);
 
-    if (receiptQuery.loading || itemsQuery.loading || claimsQuery.loading) {
+    const isInitialLoading = 
+        (receiptQuery.loading && !receiptQuery.data) || 
+        (itemsQuery.loading && !itemsQuery.data) || 
+        (claimsQuery.loading && !claimsQuery.data);
+
+    if (isInitialLoading) {
         return <p>Loading receipt and receipt items!</p>;
     }
 
@@ -120,6 +140,10 @@ export default function ReceiptDetailsPage({
         console.log(itemsQuery.error);
         console.log(claimsQuery.error);
         return <p>Error loading receipt details.</p>;
+    }
+
+    if (!receiptQuery.data?.getReceipt || !itemsQuery.data?.getReceiptItems || !currentUserId) {
+        return <p className="p-10 text-center">Data missing or session expired.</p>;
     }
 
     if (!receiptQuery.data?.getReceipt) {
@@ -139,18 +163,21 @@ export default function ReceiptDetailsPage({
 
     return (
         <div className="flex flex-col">
-            <Link href="/">Go back</Link>
+            <Link href="/">← Go back</Link>
             <ReceiptDetails
-                receipt={receiptQuery.data.getReceipt}
-                items={itemsQuery.data.getReceiptItems}
-                currentUserId={currentUserId}
-                initialClaims={claimsQuery.data?.getUserClaimsForReceipt.map((c) => ({
-                    claimId: c.claimId,
-                    itemId: c.item.itemId,
-                })) ?? []}
+                key={receiptId} 
+                receipt={receiptQuery.data!.getReceipt}
+                items={itemsQuery.data!.getReceiptItems}
+                currentUserId={currentUserId!}
+                initialClaims={memoizedClaims}
                 onCreateClaim={handleCreateClaim}
                 onDeleteClaim={handleDeleteClaim}
             />
+            {(itemsQuery.loading || claimsQuery.loading) && (
+                <div className="fixed bottom-4 right-4 text-xs text-gray-400 bg-white p-2 rounded shadow">
+                    Syncing...
+                </div>
+            )}
         </div>
     );
 }

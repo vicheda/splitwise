@@ -10,7 +10,20 @@ https://docs.djangoproject.com/en/6.0/howto/deployment/asgi/
 import os
 
 from django.core.asgi import get_asgi_application
+from channels.routing import ProtocolTypeRouter, URLRouter
+from channels.auth import AuthMiddlewareStack
+import splitwise.routing
 
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings")
 
-application = get_asgi_application()
+application = ProtocolTypeRouter({
+    # Handles standard HTTP & GraphQL
+    "http": get_asgi_application(),
+    
+    # Handles WebSockets
+    "websocket": AuthMiddlewareStack(
+        URLRouter(
+            splitwise.routing.websocket_urlpatterns
+        )
+    ),
+})
