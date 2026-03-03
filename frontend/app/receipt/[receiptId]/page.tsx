@@ -10,6 +10,7 @@ import { CREATE_CLAIM, DELETE_CLAIM } from "@/graphql/mutations/receipt";
 import { Receipt } from "@/types/Receipt";
 import { Item } from "@/types/Item";
 import { Claim } from "@/types/Claim";
+import { useEffect, useRef } from "react";
 
 type ReceiptQuery = {
     getReceipt: Receipt;
@@ -37,6 +38,7 @@ export default function ReceiptDetailsPage({
     params: Promise<{ receiptId: string }>;
 }) {
     const { receiptId } = use(params);
+    const socketRef = useRef<WebSocket | null>(null);
 
     const storedUser = typeof window !== "undefined"
         ? JSON.parse(sessionStorage.getItem("user") ?? "null")
@@ -59,12 +61,45 @@ export default function ReceiptDetailsPage({
     const [createClaimMutation] = useMutation<CreateClaimMutation>(CREATE_CLAIM);
     const [deleteClaimMutation] = useMutation<DeleteClaimMutation>(DELETE_CLAIM);
 
+    // Websocket connection for session synchronization
+    useEffect(() => {
+        // 1. Establish the connection to the Django Channels room
+        const socket = new WebSocket(`ws://localhost:8000/ws/receipt/${receiptId}/`);
+        socketRef.current = socket;
+
+        socket.onopen = () => console.log("Joined Receipt Lobby:", receiptId);
+
+        socket.onmessage = (event) => {
+            const data = JSON.parse(event.data);
+            
+            if (data.type === 'item_claimed') {
+                itemsQuery.refetch(); 
+                console.log(`User ${data.user_id} claimed item ${data.item_id}`);
+            }
+        };
+
+        socket.onclose = () => console.log("Left Receipt Lobby");
+
+        return () => {
+            socket.close();
+        };
+    }, [receiptId, itemsQuery]);
+
     const handleCreateClaim = async (itemId: string, userId: string): Promise<Claim> => {
         const result = await createClaimMutation({
             variables: { itemId, userId },
         });
-        if (!result.data?.createClaim) throw new Error("Failed to create claim");
-        return result.data.createClaim;
+
+        if (result.data?.createClaim) {
+            // Notify the lobby that a claim happened
+            socketRef.current?.send(JSON.stringify({
+                action: 'claim_item',
+                item_id: itemId,
+                user_id: userId
+            }));
+            return result.data.createClaim;
+        } 
+        throw new Error("Failed to create claim");
     };
 
     const handleDeleteClaim = async (claimId: string): Promise<boolean> => {
@@ -74,6 +109,7 @@ export default function ReceiptDetailsPage({
         if (!result.data?.deleteClaim) throw new Error("Failed to delete claim");
         return result.data.deleteClaim;
     };
+
 
     if (receiptQuery.loading || itemsQuery.loading || claimsQuery.loading) {
         return <p>Loading receipt and receipt items!</p>;
