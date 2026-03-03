@@ -3,8 +3,10 @@
 import { Receipt } from '@/types/Receipt';
 import { Item } from '@/types/Item';
 import { Claim } from '@/types/Claim';
+import {Button} from "../atoms/button";
 import { QrCode } from "../atoms/qr-code";
 import { useState, useCallback, useEffect } from "react";
+import Link from "next/link";
 
 type ReceiptDetailsProps = {
     receipt: Receipt;
@@ -180,50 +182,58 @@ export default function ReceiptDetails({
     // }, [claimStates, currentUserId, onCreateClaim, onDeleteClaim]);
 
     return (
-        <div className="receipt-details-page">
+        <div className="max-w-3xl mx-auto p-4">
             {/* receipt name */}
-            <h1>{receipt.name}</h1>
+            <header className="flex flex-col gap-4">
+                <Link href="/" className="back-link">Go back</Link>
+                <h1 className="receipt-name">{receipt.name}</h1>
+            </header>
 
             {/* QR code invite members */}
-            <section>
-                <h2>Invite Members</h2>
-                <p>Scan the QR code below to join this receipt:</p>
-                <QrCode url={receipt.joinUrl} />
-                <button onClick={handleCopyUrl}>Copy URL</button>
-                {copyFeedback && <p>{copyFeedback}</p>}
+            <section className ="bg-white rounded-lg p-4 my-6 border border-[var(--border)]">
+                <h2 className="text-lg font-semibold">Invite Members</h2>
+                <p className="text-sm text-gray-500">Scan the QR code below to join this receipt:</p>
+                <div className="flex justify-center py-5">
+                    <QrCode url={receipt.joinUrl} />
+                </div>
+                <Button onClick={handleCopyUrl} className="w-full">
+                    {copyFeedback || "Copy URL"}
+                </Button>
             </section>
 
             {/* receipt members */}
-            <section>
-                <h2>Members</h2>
-                <p>Group Leader: {receipt.groupLeaderId.name}</p>
-                <ul>
+            <section className="bg-white rounded-lg p-4 my-6 border border-[var(--border)]">
+                <h2 className="text-lg font-semibold">Members</h2>
+                <p className="m-0 text-sm text-gray-900 font-medium py-2">Group Leader: {receipt.groupLeaderId.name}</p>
+                <ul className = "list-none p-0 m-0 flex flex-col gap-2">
                     {receipt.users.map((user) => (
-                        <li key={user.userId}>{user.name}</li>
+                        <li key={user.userId} className="px-3 py-2 bg-gray-100 text-gray-800">{user.name}</li>
                     ))}
                 </ul>
             </section>
 
             {/* your share summary */}
-            <section>
-                <h2>Your Share</h2>
+            <section className="bg-white rounded-lg p-4 my-6 border border-[var(--border)]">
+                <h2 className="text-lg font-semibold">Your Share</h2>
                 <p>Subtotal: {formatCurrency(mySubtotal)}</p>
                 <p>Tax: {formatCurrency(myTax)}</p>
                 <p>Tip: {formatCurrency(myTip)}</p>
-                <p><strong>Total: {formatCurrency(myTotal)}</strong></p>
+                <div className ="flex justify-between items-center border-t border-[var(--border)] mt-4 pt-4">
+                    <p className="text-lg font-bold">Total: {formatCurrency(myTotal)}</p>
+                </div>
             </section>
 
             {/* receipt items with claims */}
-            <section>
-                <h2>Items</h2>
-                <ul>
+            <section className="bg-white rounded-lg p-4 my-6 border border-[var(--border)]">
+                <h2 className="text-lg font-semibold">Items</h2>
+                <ul className = "list-none p-0 m-0 flex flex-col gap-3">
                     {items.map((item) => {
                         const myClaim = initialClaims.find(c => c.itemId === item.itemId);
                         const isClaimedByMe = !!myClaim;
                         const isSaving = pendingId === item.itemId;
 
                         return (
-                            <li key={item.itemId} style={{ marginBottom: '10px', listStyle: 'none' }}>
+                            <li key={item.itemId} className="flex items-center justify-between gap-2">
                                 <input
                                     type="checkbox"
                                     checked={isClaimedByMe}
