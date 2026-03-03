@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Button } from "@/components/atoms/button";
-import { useRouter } from "next/dist/client/components/navigation";
+import { useRouter } from "next/navigation";
 import { LoginForm } from "@/components/organisms/LoginForm";
 import { CreateUserForm } from "@/components/organisms/CreateUserForm";
 

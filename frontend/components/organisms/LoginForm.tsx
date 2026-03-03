@@ -8,6 +8,7 @@ import { CREATE_USER } from "@/graphql/mutations/user";
 type LoginQuery = {
   getUserByUsername: {
     userId: string;
+    name: string;
     username: string;
   } | null;
 };
@@ -27,13 +28,13 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
   const [username, setUsername] = useState("");
   const [loginError, setLoginError] = useState(false);
 
-  const [getUser] = useLazyQuery<LoginQuery>(GET_USER_BY_USERNAME);
+  const [getUser, { loading }] = useLazyQuery<LoginQuery>(GET_USER_BY_USERNAME);
 
   const [createUser] =
     useMutation<CreateUserMutation>(CREATE_USER);
 
   const handleLogin = async () => {
-      if (!username) return;
+      if (!username.trim() || loading) return;
       setLoginError(false);
 
       try {
@@ -85,8 +86,8 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
                   User <strong>{username}</strong> not found.
                 </div>
               )}
-        <Button onClick={handleLogin} disabled={!username.trim()} className="w-full">
-          Login
+        <Button onClick={handleLogin} disabled={!username.trim() || loading} className="w-full">
+          {loading ? "Logging in..." : "Login"}
         </Button>
       </div>
     </div> 
