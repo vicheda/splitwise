@@ -37,9 +37,7 @@ export default function Home() {
       <div className="main-layout">
         <Sidebar onLogout={handleLogout} />
         <main className="main-content">
-        <div className="container mx-auto p-4">
-          {/* <h1 className="text-2xl font-bold">My Receipts</h1> */}
-          
+        <div className="container mx-auto p-4">          
           <ReceiptList userId={user.id} onReceiptClick={handleReceiptClick} />
         </div>
       </main>

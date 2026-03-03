@@ -63,28 +63,32 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
     };
   
   return (
-    <div>
-      <h1 className="text-2xl font-bold mb-4">Login</h1>
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold mb-4">Login</h1>
+      </div>
 
-      <FormField
-        label="Username"
-        value={username}
-        onChange={(val) => {
-          setUsername(val);
-          if (loginError) setLoginError(false);
-        }}        
-        placeholder="Enter username"
-        id="username"
-        required
-      />
-      {loginError && (
-              <div className="p-3 text-sm text-red-600 bg-red-50 border border-red-200 rounded-md">
-                User <strong>{username}</strong> not found.
-              </div>
-            )}
-      <Button onClick={handleLogin}>
-        Login
-      </Button>
-    </div>
+      <div className="space-y-4">
+        <FormField
+          label="Username"
+          value={username}
+          onChange={(val) => {
+            setUsername(val);
+            if (loginError) setLoginError(false);
+          }}        
+          placeholder="Enter username"
+          id="username"
+          required
+        />
+        {loginError && (
+                <div className="p-3 text-sm text-red-600 bg-red-50 border border-red-200 rounded-md">
+                  User <strong>{username}</strong> not found.
+                </div>
+              )}
+        <Button onClick={handleLogin} disabled={!username.trim()} className="w-full">
+          Login
+        </Button>
+      </div>
+    </div> 
   );
 }
