@@ -4,7 +4,7 @@ import { useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/atoms/button";
 import { FormField } from "@/components/molecules/form-field";
-
+import Link from "next/link";
 export default function CreateReceiptPage() {
     const router = useRouter();
     const [name, setName] = useState("");
@@ -79,48 +79,59 @@ export default function CreateReceiptPage() {
     };
 
     return (
-        <div className="upload-receipt-page">
-            <h1>New Receipt</h1>
-            <FormField
-                label="Receipt Name"
-                value={name}
-                onChange={setName}
-                type = "input"
-                placeholder="i.e. Dinner with friends"
-                id="receipt-name"
-            />
+        <div className="min-h-screen px-5 py-8 flex items-center justify-center">
+            <div className="w-full max-w-[560px] flex flex-col gap-5 rounded-xl border border-[var(--border)] p-5">
+                <header className="flex flex-col gap-2">
+                    <Link href="/" className="text-sm text-gray-500 mb-2">Go back</Link>
+                    <h1 className="text-2xl font-bold">Upload Receipt</h1>
+                </header>
 
-            {error && <p>{error}</p>}
-            
-            <div className="actions">
-                <label className={!name.trim() ? "opacity-50 pointer-events-none" : ""}>
-                    <input 
-                        ref={fileInputRef}
-                        type="file"
-                        accept="image/*"
-                        onChange={handleUpload}
-                        className="hidden"
-                        disabled={!name.trim()}
+                <section className="flex flex-col gap-4 mb-6">
+                    <FormField
+                        label="Receipt Name"
+                        value={name}
+                        onChange={setName}
+                        type = "input"
+                        placeholder="i.e. Dinner with friends"
+                        id="receipt-name"
                     />
-                    <Button 
-                        variant="secondary" 
-                        type="button"
-                        onClick={() => fileInputRef.current?.click()}
-                    >
-                        Upload receipt image
-                    </Button>
-                </label>
+                    {error && <p className="text-red-500">{error}</p>}
+                </section>
                 
-                <Button variant="primary" onClick={() => {
-                    if (!name.trim()) {
-                        setError("Please enter a name for the receipt before proceeding.");
-                        return;
-                    }
-                    setError("");
-                    proceedToDetails();
-                }}>
-                    Enter Manually
-                </Button>
+                <section className="flex flex-col gap-4">
+                    <div className="flex flex-col items-center gap-2">
+                        <label className={`w-full ${!name.trim() ? "opacity-50 pointer-events-none" : ""}`}>
+                            <input 
+                                ref={fileInputRef}
+                                type="file"
+                                accept="image/*"
+                                onChange={handleUpload}
+                                className="hidden"
+                                disabled={!name.trim()}
+                            />
+                            <Button 
+                                variant="secondary" 
+                                type="button"
+                                className="w-full"
+                                onClick={() => fileInputRef.current?.click()}
+                            >
+                                Upload receipt image
+                            </Button>
+                        </label>
+                    
+                        <Button variant="primary" className="w-full" onClick={() => {
+                            if (!name.trim()) {
+                                setError("Please enter a name for the receipt before proceeding.");
+                                return;
+                            }
+                            setError("");
+                            proceedToDetails();
+                            
+                        }}>
+                            Enter Manually
+                        </Button>
+                    </div>
+                </section>
             </div>
         </div>
     );
