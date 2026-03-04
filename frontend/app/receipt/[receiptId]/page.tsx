@@ -1,6 +1,6 @@
 "use client";
 
-import { use, useMemo } from "react";
+import { use, useMemo, useState } from "react";
 import ReceiptDetails from "@/components/organisms/ReceiptDetails";
 import { useQuery, useMutation } from "@apollo/client/react";
 import { GET_RECEIPT, GET_RECEIPT_ITEMS } from "@/graphql/queries/receipt";
@@ -20,7 +20,7 @@ type ReceiptItemsQuery = {
 };
 
 type UserClaimsQuery = {
-    getUserClaimsForReceipt: { claimId: string; item: { itemId: string } }[];
+    getUserClaimsForReceipt: { claimId: string; itemId: string }[];
 };
 
 type CreateClaimMutation = {
@@ -39,10 +39,16 @@ export default function ReceiptDetailsPage({
     const { receiptId } = use(params);
     const socketRef = useRef<WebSocket | null>(null);
 
-    const storedUser = typeof window !== "undefined"
-        ? JSON.parse(sessionStorage.getItem("user") ?? "null")
-        : null;
-    const currentUserId: string | null = storedUser?.id ?? null;
+    // const storedUser = typeof window !== "undefined"
+    //     ? JSON.parse(sessionStorage.getItem("user") ?? "null")
+    //     : null;
+    // const currentUserId: string | null = storedUser?.id ?? null;
+    const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+
+    useEffect(() => {
+        const storedUser = JSON.parse(sessionStorage.getItem("user") ?? "null");
+        setCurrentUserId(storedUser?.id ?? null);
+    }, []);
 
     const receiptQuery = useQuery<ReceiptQuery>(GET_RECEIPT, {
         variables: { receiptId },
@@ -62,11 +68,26 @@ export default function ReceiptDetailsPage({
     });
 
     const [createClaimMutation] = useMutation<CreateClaimMutation>(CREATE_CLAIM, {
-            refetchQueries: [GET_USER_CLAIMS_FOR_RECEIPT, GET_RECEIPT_ITEMS]
+            refetchQueries: [
+                { query: GET_USER_CLAIMS_FOR_RECEIPT, variables: { receiptId, userId: currentUserId } },
+                { query: GET_RECEIPT_ITEMS, variables: { receiptId } },
+            ],
+            awaitRefetchQueries: true,
         });
+
     const [deleteClaimMutation] = useMutation<DeleteClaimMutation>(DELETE_CLAIM, {
-        refetchQueries: [GET_USER_CLAIMS_FOR_RECEIPT, GET_RECEIPT_ITEMS]
+        refetchQueries: [
+            { query: GET_USER_CLAIMS_FOR_RECEIPT, variables: { receiptId, userId: currentUserId } },
+            { query: GET_RECEIPT_ITEMS, variables: { receiptId } },
+        ],
+        awaitRefetchQueries: true,
     });
+
+    const currentUserIdRef = useRef<string | null>(currentUserId);
+    useEffect(() => {
+        currentUserIdRef.current = currentUserId;
+    }, [currentUserId]);
+
     // Websocket connection for session synchronization
     useEffect(() => {
         // 1. Establish the connection to the Django Channels room
@@ -80,7 +101,7 @@ export default function ReceiptDetailsPage({
             if (data.type === 'item_claimed' || data.type === 'item_unclaimed') {
                 console.log("Syncing claim for item:", data.item_id);
                 // Add a tiny delay or ensure refetch is called
-                if (data.user_id !== currentUserId) {
+                if (data.user_id !== currentUserIdRef.current) {
                     itemsQuery.refetch();
                     claimsQuery.refetch();
                 }            
@@ -98,40 +119,51 @@ export default function ReceiptDetailsPage({
             variables: { itemId, userId },
         });
 
-        if (result.data?.createClaim) {
-            // Notify the lobby that a claim happened
-            // socketRef.current?.send(JSON.stringify({
-            //     action: 'claim_item',
-            //     item_id: itemId,
-            //     user_id: userId
-            // }));
-            return result.data.createClaim;
-        } 
-        throw new Error("Failed to create claim");
+        if (!result.data?.createClaim) throw new Error("Failed to create claim");
+
+        await Promise.all([
+            claimsQuery.refetch({ receiptId, userId: currentUserId }),
+            itemsQuery.refetch({ receiptId }),
+        ]);
+        return result.data.createClaim;
     };
 
     const handleDeleteClaim = async (claimId: string): Promise<boolean> => {
         const result = await deleteClaimMutation({
             variables: { claimId },
         });
+
         if (!result.data?.deleteClaim) throw new Error("Failed to delete claim");
+
+        await Promise.all([
+            claimsQuery.refetch({ receiptId, userId: currentUserId }),
+            itemsQuery.refetch({ receiptId }),
+        ]);
+
         return result.data.deleteClaim;
     };
 
-    const memoizedClaims = useMemo(() => {
-        return claimsQuery.data?.getUserClaimsForReceipt.map((c) => ({
+    console.log("claimsQuery state:", {
+        loading: claimsQuery.loading,
+        error: claimsQuery.error,
+        data: claimsQuery.data,
+        currentUserId,
+        skipped: !currentUserId,
+    });
+
+    const memoizedClaims = (claimsQuery.data?.getUserClaimsForReceipt ?? [])
+        .map((c) => ({
             claimId: c.claimId,
-            itemId: c.item?.itemId,
-        })) ?? [];
-    }, [claimsQuery.data]);
+            itemId: c.itemId?.match(/\(([^)]+)\)/)?.[1] ?? null,
+        }))
+        .filter((c): c is { claimId: string; itemId: string } => c.itemId !== null);
 
-    const isInitialLoading = 
-        (receiptQuery.loading && !receiptQuery.data) || 
-        (itemsQuery.loading && !itemsQuery.data) || 
-        (claimsQuery.loading && !claimsQuery.data);
+    console.log("memoizedClaims:", JSON.stringify(memoizedClaims));
 
-    if (isInitialLoading) {
-        return <p>Loading receipt and receipt items!</p>;
+    if (!receiptQuery.data || !itemsQuery.data || !claimsQuery.data) {
+            if (receiptQuery.loading || itemsQuery.loading || claimsQuery.loading) {
+                return <div className="p-10 text-center">Loading Receipt...</div>;
+            }
     }
 
     if (receiptQuery.error || itemsQuery.error || claimsQuery.error) {
@@ -156,9 +188,9 @@ export default function ReceiptDetailsPage({
         return <p>Not logged in.</p>;
     }
 
-    console.log("initialClaims:", claimsQuery.data);
-    console.log("claimsQuery error:", claimsQuery.error);
-    console.log("currentUserId:", currentUserId);
+    // console.log("initialClaims:", claimsQuery.data);
+    // console.log("claimsQuery error:", claimsQuery.error);
+    // console.log("currentUserId:", currentUserId);
 
     return (
         <div className="flex flex-col">
@@ -170,6 +202,20 @@ export default function ReceiptDetailsPage({
                 initialClaims={memoizedClaims}
                 onCreateClaim={handleCreateClaim}
                 onDeleteClaim={handleDeleteClaim}
+                // onCreateClaim={async (itemId, userId) => {
+                //     const res = await createClaimMutation({ variables: { itemId, userId } });
+                //     if (!res.data?.createClaim) {
+                //         throw new Error("Mutation failed: No data returned");
+                //     }
+                //     return res.data.createClaim;
+                // }}
+                // onDeleteClaim={async (claimId) => {
+                //     const res = await deleteClaimMutation({ variables: { claimId } });
+                //     if (res.data?.deleteClaim === undefined) {
+                //         throw new Error("Mutation failed: No data returned");
+                //     }
+                //     return res.data.deleteClaim;
+                // }}
             />
             {(itemsQuery.loading || claimsQuery.loading) && (
                 <div className="fixed bottom-4 right-4 text-xs text-gray-400 bg-white p-2 rounded shadow">

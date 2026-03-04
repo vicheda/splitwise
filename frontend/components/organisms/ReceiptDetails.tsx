@@ -78,7 +78,7 @@ export default function ReceiptDetails({
     //             })
     //         )
     //     );
-    // }, [initialClaims]);
+    // }, [initialClaims, items]);
 
     const handleCopyUrl = () => {
         navigator.clipboard.writeText(receipt.joinUrl)
@@ -94,43 +94,49 @@ export default function ReceiptDetails({
     };
 
     // Calculate the current user's subtotal from their claimed items
+    // const mySubtotal = items.reduce((sum, item) => {
+    //         const state = claimStates[item.itemId];
+    //         if (!state || state.claimId === null) return sum;
+    //         // Divide by total claims (including others)
+    //         return sum + (item.price / (state.claimedByCount || 1));
+    //     }, 0);
     const mySubtotal = items.reduce((sum, item) => {
-            // Check if I have a claim for this item in the props
-            const myClaim = initialClaims.find(c => c.itemId === item.itemId);
-            if (!myClaim) return sum;
+        const myClaim = initialClaims.find(c => c.itemId === item.itemId);
+        if (!myClaim) return sum;
 
-            // If split among multiple people, divide price by numClaims
-            const share = item.numClaims > 0 ? item.price / item.numClaims : item.price;
-            return sum + share;
-        }, 0);
-        
+        // Level 2 Concurrency: If 2 people claim, price is split.
+        // We use item.numClaims which comes from your DB via the items prop.
+        const totalClaimsOnItem = item.numClaims || 1; 
+        return sum + (item.price / totalClaimsOnItem);
+    }, 0);
+
     // Tax and tip are proportional to the user's share of the subtotal
     const proportion = receipt.subtotal > 0 ? mySubtotal / receipt.subtotal : 0;
     const myTax = receipt.tax * proportion;
     const myTip = receipt.tip * proportion;
     const myTotal = mySubtotal + myTax + myTip;
 
-    const handleClaimToggle = async (item: Item) => {
-            if (pendingId) return;
+    // const handleClaimToggle = async (item: Item) => {
+    //         if (pendingId) return;
 
-            const existingClaim = initialClaims.find(c => c.itemId === item.itemId);
-            setPendingId(item.itemId);
+    //         const existingClaim = initialClaims.find(c => c.itemId === item.itemId);
+    //         setPendingId(item.itemId);
 
-            try {
-                if (existingClaim) {
-                    await onDeleteClaim(existingClaim.claimId);
-                } else {
-                    await onCreateClaim(item.itemId, currentUserId);
-                }
-                // SUCCESS: We don't set state here! 
-                // The Page.tsx WebSocket hears the broadcast, refetches, 
-                // and this component re-renders with new props automatically.
-            } catch (err) {
-                console.error("Action failed:", err);
-            } finally {
-                setPendingId(null);
-            }
-        };
+    //         try {
+    //             if (existingClaim) {
+    //                 await onDeleteClaim(existingClaim.claimId);
+    //             } else {
+    //                 await onCreateClaim(item.itemId, currentUserId);
+    //             }
+    //             // SUCCESS: We don't set state here! 
+    //             // The Page.tsx WebSocket hears the broadcast, refetches, 
+    //             // and this component re-renders with new props automatically.
+    //         } catch (err) {
+    //             console.error("Action failed:", err);
+    //         } finally {
+    //             setPendingId(null);
+    //         }
+    //     };
     // const handleClaimToggle = useCallback(async (item: Item) => {
     //     const state = claimStates[item.itemId];
 
@@ -180,6 +186,31 @@ export default function ReceiptDetails({
     //         }));
     //     }
     // }, [claimStates, currentUserId, onCreateClaim, onDeleteClaim]);
+    const handleClaimToggle = async (item: Item) => {
+        console.log("Toggling claim for item:", item.name);
+
+        if (pendingId) return; // Prevent double-clicks
+
+        const existingClaim = initialClaims.find(c => c.itemId === item.itemId);
+        setPendingId(item.itemId);
+
+        try {
+            if (existingClaim) {
+                console.log("Deleting claim:", existingClaim.claimId);
+                await onDeleteClaim(existingClaim.claimId);
+            } else {
+                console.log("Creating claim for item:", item.itemId);
+                await onCreateClaim(item.itemId, currentUserId);
+            }
+            // IMPORTANT: We do NOT set local state here. 
+            // We wait for Page.tsx to refetch. This is the only way to 
+            // ensure the DB and UI are actually in sync.
+        } catch (err) {
+            console.error("Mutation failed! Check your backend logs:", err);
+        } finally {
+            setPendingId(null);
+        }
+    };
 
     return (
         <div className="max-w-3xl mx-auto p-4">

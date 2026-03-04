@@ -1,3 +1,4 @@
+from unittest import result
 from uuid import UUID
 from typing import List
 from django.core.exceptions import ValidationError
@@ -61,21 +62,41 @@ class ClaimService:
     # output: boolean; true if operation successful, false if otherwise
     @staticmethod
     def delete_claim(claim_id: UUID) -> bool:
+        item_id = None
+        receipt_id = None
+        user_id = None
+        result = False
+
         with transaction.atomic():
             try:
                 claims = Claims.objects.select_for_update().get(claim_id = claim_id)
                 item = Item.objects.select_for_update().get(item_id=claims.item_id_id)
+                item_id = str(item.item_id)
+                user_id = str(claims.user_id_id)
+                receipt_id = str(item.receipt_id_id)
 
                 if item.num_claims > 0:
                     item.num_claims -= 1
                     item.save()
                 
                 deleted, _ = claims.delete()
-                return deleted > 0
+                result = deleted > 0
 
             except Claims.DoesNotExist:
                 raise ValidationError(f"No claim with claim ID {claim_id} exists.")
-            
+        
+        channel_layer = get_channel_layer()
+        async_to_sync(channel_layer.group_send)(
+            f"receipt_{receipt_id}",
+            {
+                "type": "broadcast_claim",
+                "item_id": item_id,
+                "user_id": user_id
+            }
+        )
+
+        return result
+
             # deleted, _ = claims.delete()
             # return deleted > 0
 
