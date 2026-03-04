@@ -12,6 +12,7 @@ type ReceiptDetailsProps = {
     receipt: Receipt;
     items: Item[];
     currentUserId: string;
+    lockedItemIds: Set<string>;
     initialClaims: { claimId: string; itemId: string }[];
     // Match schema: create_claim(item_id, user_id) -> ClaimType
     onCreateClaim: (itemId: string, userId: string) => Promise<Claim>;
@@ -34,51 +35,13 @@ export default function ReceiptDetails({
     receipt,
     items,
     currentUserId,
+    lockedItemIds,
     initialClaims,
     onCreateClaim,
     onDeleteClaim,
 }: ReceiptDetailsProps) {
     const [copyFeedback, setCopyFeedback] = useState<string>("");
     const [pendingId, setPendingId] = useState<string | null>(null);
-
-    // Track claim state per item
-    // const [claimStates, setClaimStates] = useState<Record<string, ItemClaimState>>(() =>
-    //     Object.fromEntries(
-    //         items.map((item) => {
-    //             const existing = initialClaims.find((c) => c.itemId === item.itemId);
-    //             return [
-    //                 item.itemId,
-    //                 {
-    //                     claimId: existing?.claimId ?? null,
-    //                     isPending: false,
-    //                     isLockedByOther: false,
-    //                     claimedByCount: existing ? 1 : 0,
-    //                 },
-    //             ];
-    //         })
-    //     )
-    // );
-
-    // Re-sync state if initialClaims loads after the component mounts
-    // useEffect(() => {
-    //     if (initialClaims.length === 0) return;
-    //     setClaimStates((prev) =>
-    //         Object.fromEntries(
-    //             items.map((item) => {
-    //                 const existing = initialClaims.find((c) => c.itemId === item.itemId);
-    //                 return [
-    //                     item.itemId,
-    //                     {
-    //                         // preserve any pending state from user interaction
-    //                         ...prev[item.itemId],
-    //                         claimId: existing?.claimId ?? null,
-    //                         claimedByCount: existing ? 1 : 0,
-    //                     },
-    //                 ];
-    //             })
-    //         )
-    //     );
-    // }, [initialClaims, items]);
 
     const handleCopyUrl = () => {
         navigator.clipboard.writeText(receipt.joinUrl)
@@ -94,12 +57,6 @@ export default function ReceiptDetails({
     };
 
     // Calculate the current user's subtotal from their claimed items
-    // const mySubtotal = items.reduce((sum, item) => {
-    //         const state = claimStates[item.itemId];
-    //         if (!state || state.claimId === null) return sum;
-    //         // Divide by total claims (including others)
-    //         return sum + (item.price / (state.claimedByCount || 1));
-    //     }, 0);
     const mySubtotal = items.reduce((sum, item) => {
         const myClaim = initialClaims.find(c => c.itemId === item.itemId);
         if (!myClaim) return sum;
@@ -116,76 +73,6 @@ export default function ReceiptDetails({
     const myTip = receipt.tip * proportion;
     const myTotal = mySubtotal + myTax + myTip;
 
-    // const handleClaimToggle = async (item: Item) => {
-    //         if (pendingId) return;
-
-    //         const existingClaim = initialClaims.find(c => c.itemId === item.itemId);
-    //         setPendingId(item.itemId);
-
-    //         try {
-    //             if (existingClaim) {
-    //                 await onDeleteClaim(existingClaim.claimId);
-    //             } else {
-    //                 await onCreateClaim(item.itemId, currentUserId);
-    //             }
-    //             // SUCCESS: We don't set state here! 
-    //             // The Page.tsx WebSocket hears the broadcast, refetches, 
-    //             // and this component re-renders with new props automatically.
-    //         } catch (err) {
-    //             console.error("Action failed:", err);
-    //         } finally {
-    //             setPendingId(null);
-    //         }
-    //     };
-    // const handleClaimToggle = useCallback(async (item: Item) => {
-    //     const state = claimStates[item.itemId];
-
-    //     // Block if any request is in-flight on this item
-    //     if (state.isPending || state.isLockedByOther) return;
-
-    //     const isClaimed = state.claimId !== null;
-
-    //     // Optimistically set pending
-    //     setClaimStates((prev) => ({
-    //         ...prev,
-    //         [item.itemId]: { ...prev[item.itemId], isPending: true },
-    //     }));
-
-    //     try {
-    //         if (isClaimed) {
-    //             // delete_claim(claim_id)
-    //             await onDeleteClaim(state.claimId!);
-    //             setClaimStates((prev) => ({
-    //                 ...prev,
-    //                 [item.itemId]: {
-    //                     ...prev[item.itemId],
-    //                     claimId: null,
-    //                     isPending: false,
-    //                     claimedByCount: Math.max(0, prev[item.itemId].claimedByCount - 1),
-    //                 },
-    //             }));
-    //         } else {
-    //             // create_claim(item_id, user_id)
-    //             const newClaim = await onCreateClaim(item.itemId, currentUserId);
-    //             setClaimStates((prev) => ({
-    //                 ...prev,
-    //                 [item.itemId]: {
-    //                     ...prev[item.itemId],
-    //                     claimId: newClaim.claimId,
-    //                     isPending: false,
-    //                     claimedByCount: prev[item.itemId].claimedByCount + 1,
-    //                 },
-    //             }));
-    //         }
-    //     } catch (err) {
-    //         console.error("Failed to update claim: ", err);
-    //         // Rollback pending on failure
-    //         setClaimStates((prev) => ({
-    //             ...prev,
-    //             [item.itemId]: { ...prev[item.itemId], isPending: false },
-    //         }));
-    //     }
-    // }, [claimStates, currentUserId, onCreateClaim, onDeleteClaim]);
     const handleClaimToggle = async (item: Item) => {
         console.log("Toggling claim for item:", item.name);
 
@@ -202,9 +89,6 @@ export default function ReceiptDetails({
                 console.log("Creating claim for item:", item.itemId);
                 await onCreateClaim(item.itemId, currentUserId);
             }
-            // IMPORTANT: We do NOT set local state here. 
-            // We wait for Page.tsx to refetch. This is the only way to 
-            // ensure the DB and UI are actually in sync.
         } catch (err) {
             console.error("Mutation failed! Check your backend logs:", err);
         } finally {
@@ -262,13 +146,14 @@ export default function ReceiptDetails({
                         const myClaim = initialClaims.find(c => c.itemId === item.itemId);
                         const isClaimedByMe = !!myClaim;
                         const isSaving = pendingId === item.itemId;
+                        const isLockedByOther = lockedItemIds.has(item.itemId); // ← add this
 
                         return (
                             <li key={item.itemId} className="flex items-center justify-between gap-2">
                                 <input
                                     type="checkbox"
                                     checked={isClaimedByMe}
-                                    disabled={isSaving}
+                                    disabled={isSaving || isLockedByOther}
                                     onChange={() => handleClaimToggle(item)}
                                 />
                                 <strong style={{ margin: '0 10px' }}>{item.name}</strong>
@@ -280,6 +165,7 @@ export default function ReceiptDetails({
                                 </span>
 
                                 {isSaving && <span style={{ marginLeft: '10px' }}>Saving...</span>}
+                                {isLockedByOther && <span className="text-yellow-600 text-sm">⏳ Locked...</span>}
                             </li>
                         );
                     })}

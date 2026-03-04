@@ -39,11 +39,8 @@ export default function ReceiptDetailsPage({
     const { receiptId } = use(params);
     const socketRef = useRef<WebSocket | null>(null);
 
-    // const storedUser = typeof window !== "undefined"
-    //     ? JSON.parse(sessionStorage.getItem("user") ?? "null")
-    //     : null;
-    // const currentUserId: string | null = storedUser?.id ?? null;
     const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+    const [lockedItemIds, setLockedItemIds] = useState<Set<string>>(new Set());
 
     useEffect(() => {
         const storedUser = JSON.parse(sessionStorage.getItem("user") ?? "null");
@@ -102,8 +99,15 @@ export default function ReceiptDetailsPage({
                 console.log("Syncing claim for item:", data.item_id);
                 // Add a tiny delay or ensure refetch is called
                 if (data.user_id !== currentUserIdRef.current) {
-                    itemsQuery.refetch();
-                    claimsQuery.refetch();
+                    setLockedItemIds((prev) => new Set(prev).add(data.item_id));
+                    Promise.all([itemsQuery.refetch(), claimsQuery.refetch()]).then(() => {
+                        // Unlock once synced
+                        setLockedItemIds((prev) => {
+                            const next = new Set(prev);
+                            next.delete(data.item_id);
+                            return next;
+                        });
+                    });
                 }            
             }
         };
@@ -188,34 +192,17 @@ export default function ReceiptDetailsPage({
         return <p>Not logged in.</p>;
     }
 
-    // console.log("initialClaims:", claimsQuery.data);
-    // console.log("claimsQuery error:", claimsQuery.error);
-    // console.log("currentUserId:", currentUserId);
-
     return (
         <div className="flex flex-col">
             <ReceiptDetails
                 key={receiptId} 
                 receipt={receiptQuery.data!.getReceipt}
                 items={itemsQuery.data!.getReceiptItems}
+                lockedItemIds={lockedItemIds}
                 currentUserId={currentUserId!}
                 initialClaims={memoizedClaims}
                 onCreateClaim={handleCreateClaim}
                 onDeleteClaim={handleDeleteClaim}
-                // onCreateClaim={async (itemId, userId) => {
-                //     const res = await createClaimMutation({ variables: { itemId, userId } });
-                //     if (!res.data?.createClaim) {
-                //         throw new Error("Mutation failed: No data returned");
-                //     }
-                //     return res.data.createClaim;
-                // }}
-                // onDeleteClaim={async (claimId) => {
-                //     const res = await deleteClaimMutation({ variables: { claimId } });
-                //     if (res.data?.deleteClaim === undefined) {
-                //         throw new Error("Mutation failed: No data returned");
-                //     }
-                //     return res.data.deleteClaim;
-                // }}
             />
             {(itemsQuery.loading || claimsQuery.loading) && (
                 <div className="fixed bottom-4 right-4 text-xs text-gray-400 bg-white p-2 rounded shadow">
