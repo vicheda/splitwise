@@ -8,6 +8,7 @@ import { CREATE_USER } from "@/graphql/mutations/user";
 type LoginQuery = {
   getUserByUsername: {
     userId: string;
+    name: string;
     username: string;
   } | null;
 };
@@ -27,13 +28,13 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
   const [username, setUsername] = useState("");
   const [loginError, setLoginError] = useState(false);
 
-  const [getUser] = useLazyQuery<LoginQuery>(GET_USER_BY_USERNAME);
+  const [getUser, { loading }] = useLazyQuery<LoginQuery>(GET_USER_BY_USERNAME);
 
   const [createUser] =
     useMutation<CreateUserMutation>(CREATE_USER);
 
   const handleLogin = async () => {
-      if (!username) return;
+      if (!username.trim() || loading) return;
       setLoginError(false);
 
       try {
@@ -53,7 +54,7 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
           username: user.username,
         };
 
-        sessionStorage.setItem("user", JSON.stringify(normalizedUser));
+        localStorage.setItem("user", JSON.stringify(normalizedUser));
         onSuccess(normalizedUser);
 
       } catch (err) {
@@ -63,28 +64,32 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
     };
   
   return (
-    <div>
-      <h1 className="text-2xl font-bold mb-4">Login</h1>
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold mb-4">Login</h1>
+      </div>
 
-      <FormField
-        label="Username"
-        value={username}
-        onChange={(val) => {
-          setUsername(val);
-          if (loginError) setLoginError(false);
-        }}        
-        placeholder="Enter username"
-        id="username"
-        required
-      />
-      {loginError && (
-              <div className="p-3 text-sm text-red-600 bg-red-50 border border-red-200 rounded-md">
-                User <strong>{username}</strong> not found.
-              </div>
-            )}
-      <Button onClick={handleLogin}>
-        Login
-      </Button>
-    </div>
+      <div className="space-y-4">
+        <FormField
+          label="Username"
+          value={username}
+          onChange={(val) => {
+            setUsername(val);
+            if (loginError) setLoginError(false);
+          }}        
+          placeholder="Enter username"
+          id="username"
+          required
+        />
+        {loginError && (
+                <div className="p-3 text-sm text-red-600 bg-red-50 border border-red-200 rounded-md">
+                  User <strong>{username}</strong> not found.
+                </div>
+              )}
+        <Button onClick={handleLogin} disabled={!username.trim() || loading} className="w-full">
+          {loading ? "Logging in..." : "Login"}
+        </Button>
+      </div>
+    </div> 
   );
 }

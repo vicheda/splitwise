@@ -7,6 +7,7 @@ interface ButtonProps {
   type?: "button" | "submit" | "reset";
   variant?: "primary" | "secondary" | "danger";
   className?: string;
+  disabled?: boolean;
 }
 
 export function Button({
@@ -15,6 +16,7 @@ export function Button({
   type = "button",
   variant = "primary",
   className = '',
+  disabled = false,
 }: ButtonProps) {
   
   const variants = {
@@ -27,7 +29,8 @@ export function Button({
     <button 
       type={type} 
       onClick={onClick} 
-      className={`px-5 py-2 rounded-md font-semibold transition-all active:scale-95 ${variants[variant]} ${className}`}
+      disabled={disabled}
+      className={`px-5 py-2 rounded-md font-semibold transition-all active:scale-95 ${variants[variant]} ${className} ${disabled ? 'opacity-50 cursor-not-allowed hover:brightness-100' : ''}`}
     >
       {children}
     </button>
