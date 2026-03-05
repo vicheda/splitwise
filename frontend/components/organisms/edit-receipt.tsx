@@ -15,18 +15,19 @@ type ReceiptQuery = {
 };
 
 type ReceiptItemsQuery = {
-    getReceiptItems: Item[]; 
+    getReceiptItems: Item[];
 }
 
 
 export default function EditReceipt({
-  receiptId,
+    receiptId,
 }: {
-  receiptId: string;
+    receiptId: string;
 }) {
     // use useState for form data
     const [name, setName] = useState("");
     const [users, setUsers] = useState<string[]>([]);
+    const [receiptDate, setReceiptDate] = useState("");
 
     // router to help set up the mutation once the submit button is hit 
     const router = useRouter();
@@ -54,6 +55,12 @@ export default function EditReceipt({
     if (!name) {
         setName(receipt.name);
     }
+    if (!receiptDate && receipt.receiptDate) {
+        // convert ISO string to datetime format
+        const d = new Date(receipt.receiptDate);
+        const local = new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+        setReceiptDate(local);
+    }
 
     if (users.length === 0) {
         setUsers(receipt.users.map((u) => u.userId));
@@ -72,7 +79,8 @@ export default function EditReceipt({
                 variables: {
                     receiptId,
                     name: name,
-                    users: users
+                    users: users,
+                    receiptDate: receiptDate ? new Date(receiptDate).toISOString() : null,
                 },
                 refetchQueries: [ // update the receipt name when router pushes back to /receipt/receiptid 
                     {
@@ -90,52 +98,64 @@ export default function EditReceipt({
 
     // used for editing users who are a part of the receipt 
     const toggleUser = (userId: string) => {
-        setUsers((prev) => 
+        setUsers((prev) =>
             prev.includes(userId)
                 ? prev.filter((id) => id !== userId)
                 : [...prev, userId]
         );
     };
 
-  return (
-    <div>
-        <h1>Edit Receipt {receipt.name}</h1>
-        <form onSubmit={handleSubmit}>
-            {/* receipt name  */}
-            <FormField 
-                label="Receipt Name" 
-                value={name} 
-                id="receipt-name"
-                onChange={setName}
-            />
-
-            {/* receipt members */}
-            <section>
-                <h2>Receipt Members</h2>
-                <UserChecklist
-                    users={receiptData!.getReceipt.users}
-                    selectedUsers={users}
-                    onToggle={toggleUser}
+    return (
+        <div>
+            <h1>Edit Receipt {receipt.name}</h1>
+            <form onSubmit={handleSubmit}>
+                {/* receipt name  */}
+                <FormField
+                    label="Receipt Name"
+                    value={name}
+                    id="receipt-name"
+                    onChange={setName}
                 />
-            </section>
 
-            {/* */}
-            {/* TODO: allow for manual editing of receipt items in case OCR messes up  */}
-            {/* */}
+                {/* receipt date */}
+                <section>
+                    <label htmlFor="receipt-date" className="text-sm font-medium">Receipt Date & Time</label>
+                    <input
+                        id="receipt-date"
+                        type="datetime-local"
+                        value={receiptDate}
+                        onChange={(e) => setReceiptDate(e.target.value)}
+                        className="mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm"
+                    />
+                </section>
 
-            {/* submit form buttons */}
-            <button
-                type="submit"
-                disabled={updating}
-                className="mt-4 px-4 py-2 bg-black text-white rounded disabled:opacity-50"
-            >
-                {updating ? "Saving..." : "Submit"}
-            </button>
+                {/* receipt members */}
+                <section>
+                    <h2>Receipt Members</h2>
+                    <UserChecklist
+                        users={receiptData!.getReceipt.users}
+                        selectedUsers={users}
+                        onToggle={toggleUser}
+                    />
+                </section>
+
+                {/* */}
+                {/* TODO: allow for manual editing of receipt items in case OCR messes up  */}
+                {/* */}
+
+                {/* submit form buttons */}
+                <button
+                    type="submit"
+                    disabled={updating}
+                    className="mt-4 px-4 py-2 bg-black text-white rounded disabled:opacity-50"
+                >
+                    {updating ? "Saving..." : "Submit"}
+                </button>
 
 
-        </form>
-        
+            </form>
 
-    </div>
-  );
+
+        </div>
+    );
 }

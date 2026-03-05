@@ -3,7 +3,7 @@
 import { Receipt } from '@/types/Receipt';
 import { Item } from '@/types/Item';
 import { Claim } from '@/types/Claim';
-import {Button} from "../atoms/button";
+import { Button } from "../atoms/button";
 import { QrCode } from "../atoms/qr-code";
 import { useState, useCallback, useEffect } from "react";
 import Link from "next/link";
@@ -29,6 +29,18 @@ interface ItemClaimState {
 
 function formatCurrency(amount: number) {
     return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(amount);
+}
+
+function formatDate(dateStr: string | null) {
+    if (!dateStr) return null;
+    const date = new Date(dateStr);
+    return new Intl.DateTimeFormat('en-US', {
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit',
+    }).format(date);
 }
 
 export default function ReceiptDetails({
@@ -63,7 +75,7 @@ export default function ReceiptDetails({
 
         // Level 2 Concurrency: If 2 people claim, price is split.
         // We use item.numClaims which comes from your DB via the items prop.
-        const totalClaimsOnItem = item.numClaims || 1; 
+        const totalClaimsOnItem = item.numClaims || 1;
         return sum + (item.price / totalClaimsOnItem);
     }, 0);
 
@@ -102,10 +114,15 @@ export default function ReceiptDetails({
             <header className="flex flex-col gap-4">
                 <Link href="/" className="back-link">Go back</Link>
                 <h1 className="receipt-name">{receipt.name}</h1>
+                {receipt.receiptDate && (
+                    <p className="text-sm text-gray-500 -mt-2">
+                        {formatDate(receipt.receiptDate)}
+                    </p>
+                )}
             </header>
 
             {/* QR code invite members */}
-            <section className ="bg-white rounded-lg p-4 my-6 border border-[var(--border)]">
+            <section className="bg-white rounded-lg p-4 my-6 border border-[var(--border)]">
                 <h2 className="text-lg font-semibold">Invite Members</h2>
                 <p className="text-sm text-gray-500">Scan the QR code below to join this receipt:</p>
                 <div className="flex justify-center py-5">
@@ -120,7 +137,7 @@ export default function ReceiptDetails({
             <section className="bg-white rounded-lg p-4 my-6 border border-[var(--border)]">
                 <h2 className="text-lg font-semibold">Members</h2>
                 <p className="m-0 text-sm text-gray-900 font-medium py-2">Group Leader: {receipt.groupLeaderId.name}</p>
-                <ul className = "list-none p-0 m-0 flex flex-col gap-2">
+                <ul className="list-none p-0 m-0 flex flex-col gap-2">
                     {receipt.users.map((user) => (
                         <li key={user.userId} className="px-3 py-2 bg-gray-100 text-gray-800">{user.name}</li>
                     ))}
@@ -133,7 +150,7 @@ export default function ReceiptDetails({
                 <p>Subtotal: {formatCurrency(mySubtotal)}</p>
                 <p>Tax: {formatCurrency(myTax)}</p>
                 <p>Tip: {formatCurrency(myTip)}</p>
-                <div className ="flex justify-between items-center border-t border-[var(--border)] mt-4 pt-4">
+                <div className="flex justify-between items-center border-t border-[var(--border)] mt-4 pt-4">
                     <p className="text-lg font-bold">Total: {formatCurrency(myTotal)}</p>
                 </div>
             </section>
@@ -141,7 +158,7 @@ export default function ReceiptDetails({
             {/* receipt items with claims */}
             <section className="bg-white rounded-lg p-4 my-6 border border-[var(--border)]">
                 <h2 className="text-lg font-semibold">Items</h2>
-                <ul className = "list-none p-0 m-0 flex flex-col gap-3">
+                <ul className="list-none p-0 m-0 flex flex-col gap-3">
                     {items.map((item) => {
                         const myClaim = initialClaims.find(c => c.itemId === item.itemId);
                         const isClaimedByMe = !!myClaim;
@@ -158,7 +175,7 @@ export default function ReceiptDetails({
                                 />
                                 <strong style={{ margin: '0 10px' }}>{item.name}</strong>
                                 <span>{formatCurrency(item.price)}</span>
-                                
+
                                 <span style={{ marginLeft: '15px', color: '#666', fontSize: '0.9em' }}>
                                     {/* Level 2: Real-time Concurrency Proof */}
                                     {item.numClaims} {item.numClaims === 1 ? 'claim' : 'claims'} total

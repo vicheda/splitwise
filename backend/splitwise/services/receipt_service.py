@@ -1,7 +1,8 @@
+from datetime import datetime
 from uuid import UUID
 from django.db import transaction
 from django.core.exceptions import ValidationError
-from typing import List
+from typing import List, Optional
 from decimal import Decimal
 
 from django.conf import settings
@@ -29,7 +30,7 @@ class ReceiptService:
     # input:
     # output: 
     @staticmethod
-    def create_receipt(group_leader_id: UUID, name: str, items: List[ItemInput], subtotal: Decimal, tax: Decimal, tip: Decimal, receipt_image_url: str) -> Receipt:
+    def create_receipt(group_leader_id: UUID, name: str, items: List[ItemInput], subtotal: Decimal, tax: Decimal, tip: Decimal, receipt_image_url: str, receipt_date: Optional[datetime] | None = None) -> Receipt:
         try: 
             # Check validity of inputs
             if tax < 0 or tip < 0:
@@ -49,7 +50,8 @@ class ReceiptService:
                                                 subtotal = subtotal,
                                                 tax = tax,
                                                 tip = tip,
-                                                receipt_image_url = receipt_image_url)
+                                                receipt_image_url = receipt_image_url,
+                                                receipt_date = receipt_date if receipt_date else datetime.now())
                 receipt_id = receipt.receipt_id
 
                 # Add leader to receipt
@@ -90,7 +92,7 @@ class ReceiptService:
     # note: only update the fields that are not None
     # i.e. update_receipt(receipt_id, name="New Name") will only update the name of the receipt, and keep the other fields unchanged
     @staticmethod
-    def update_receipt(receipt_id: UUID, name: str = None, subtotal: Decimal = None, tax: Decimal = None, tip: Decimal = None, receipt_image_url: str = None) -> Receipt:
+    def update_receipt(receipt_id: UUID, name: str = None, subtotal: Decimal = None, tax: Decimal = None, tip: Decimal = None, receipt_image_url: str = None, receipt_date: Optional[datetime] | None = None) -> Receipt:
         try:
             receipt = Receipt.objects.get(receipt_id=receipt_id)
             if name is not None:
@@ -103,6 +105,8 @@ class ReceiptService:
                 receipt.tip = tip
             if receipt_image_url is not None:
                 receipt.receipt_image_url = receipt_image_url
+            if receipt_date is not None:
+                receipt.receipt_date = receipt_date
             
             receipt.save()
             return receipt
