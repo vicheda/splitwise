@@ -43,7 +43,7 @@ export default function ReceiptDetailsPage({
     const [lockedItemIds, setLockedItemIds] = useState<Set<string>>(new Set());
 
     useEffect(() => {
-        const storedUser = JSON.parse(sessionStorage.getItem("user") ?? "null");
+        const storedUser = JSON.parse(localStorage.getItem("user") ?? "null");
         setCurrentUserId(storedUser?.id ?? null);
     }, []);
 

@@ -13,7 +13,7 @@ export default function LoginPage() {
 
     const handleSuccess = (user: { id: string; username: string }) => {
         if (user?.id) {
-            sessionStorage.setItem("user", JSON.stringify(user));
+            localStorage.setItem("user", JSON.stringify(user));
             router.push(`/`);
         } else {
             console.error("Login failed: No user ID returned");

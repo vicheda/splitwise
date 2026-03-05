@@ -8,7 +8,7 @@ Implement a passwordless login/create user system:
 
 ### Implementation:
 The user login flow is split across 3 different components to keep responsibilities separated.
-- **LoginPage**: This serves as the entry point and manages which view is active (create new user or login). Once either form succeeds, it stores the user object in sessionStorage and redirects to the homepage.
+- **LoginPage**: This serves as the entry point and manages which view is active (create new user or login). Once either form succeeds, it stores the user object in localStorage and redirects to the homepage.
 - **LoginForm**: Handles authentication for existing users. It takes in a username input and sends a GET_USER_BY_USERNAME query.
 - **CreateUserForm**: Handles new user registration. It takes in a name and username input and sends a CREATE_USER mutation.
 

@@ -9,7 +9,7 @@ export default function Home() {
   const [user, setUser] = useState<{ id: string; username: string } | null>(null);
 
   useEffect(() => {
-    const storedUser = sessionStorage.getItem("user");
+    const storedUser = localStorage.getItem("user");
 
     if (!storedUser) {
       router.push("/login");
@@ -21,7 +21,7 @@ export default function Home() {
 
   // --- Logout Logic ---
   const handleLogout = () => {
-    sessionStorage.removeItem("user");
+    localStorage.removeItem("user");
     router.push("/login");           
   };
 
