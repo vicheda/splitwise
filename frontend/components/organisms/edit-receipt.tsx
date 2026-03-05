@@ -27,7 +27,7 @@ export default function EditReceipt({
     // use useState for form data
     const [name, setName] = useState("");
     const [users, setUsers] = useState<string[]>([]);
-    const [receiptDate, setReceiptDate] = useState("");
+
 
     // router to help set up the mutation once the submit button is hit 
     const router = useRouter();
@@ -55,12 +55,7 @@ export default function EditReceipt({
     if (!name) {
         setName(receipt.name);
     }
-    if (!receiptDate && receipt.receiptDate) {
-        // convert ISO string to datetime format
-        const d = new Date(receipt.receiptDate);
-        const local = new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
-        setReceiptDate(local);
-    }
+
 
     if (users.length === 0) {
         setUsers(receipt.users.map((u) => u.userId));
@@ -80,7 +75,7 @@ export default function EditReceipt({
                     receiptId,
                     name: name,
                     users: users,
-                    receiptDate: receiptDate ? new Date(receiptDate).toISOString() : null,
+
                 },
                 refetchQueries: [ // update the receipt name when router pushes back to /receipt/receiptid 
                     {
@@ -117,17 +112,6 @@ export default function EditReceipt({
                     onChange={setName}
                 />
 
-                {/* receipt date */}
-                <section>
-                    <label htmlFor="receipt-date" className="text-sm font-medium">Receipt Date & Time</label>
-                    <input
-                        id="receipt-date"
-                        type="datetime-local"
-                        value={receiptDate}
-                        onChange={(e) => setReceiptDate(e.target.value)}
-                        className="mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm"
-                    />
-                </section>
 
                 {/* receipt members */}
                 <section>

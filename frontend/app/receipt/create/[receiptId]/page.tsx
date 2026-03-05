@@ -64,7 +64,7 @@ export default function CreateReceiptDetailsPage() {
     const [subtotal, setSubtotal] = useState("");
     const [tax, setTax] = useState("");
     const [tip, setTip] = useState("");
-    const [receiptDate, setReceiptDate] = useState("");
+
 
     // state for adding items
     const [confirmedItems, setConfirmedItems] = useState<Item[]>([]);
@@ -153,7 +153,6 @@ export default function CreateReceiptDetailsPage() {
         tax: number;
         tip: number;
         receiptImageUrl: string;
-        receiptDate: string | null;
     };
     type CreateReceiptResult = {
         createReceipt: { id: string; name: string };
@@ -184,7 +183,6 @@ export default function CreateReceiptDetailsPage() {
                     tax: parseFloat(tax) || 0,
                     tip: parseFloat(tip) || 0,
                     receiptImageUrl: "https://example.com/receipt.jpg",
-                    receiptDate: receiptDate ? new Date(receiptDate).toISOString() : null,
                 },
             });
             router.push('/');
@@ -235,16 +233,7 @@ export default function CreateReceiptDetailsPage() {
                     />
                 </section>
 
-                <section className="flex flex-col gap-2">
-                    <label htmlFor="receipt-date" className="text-sm font-medium">Receipt Date & Time</label>
-                    <input
-                        id="receipt-date"
-                        type="datetime-local"
-                        value={receiptDate}
-                        onChange={(e) => setReceiptDate(e.target.value)}
-                        className="rounded border border-[var(--border)] px-3 py-2 text-sm"
-                    />
-                </section>
+
 
                 {/* add items */}
                 {ocrItems.length > 0 && (
