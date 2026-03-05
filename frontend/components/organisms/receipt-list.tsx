@@ -1,18 +1,30 @@
-import { useState } from "react";
-import { GET_RECEIPTS_BY_USER, SEARCH_RECEIPTS } from "@/graphql/queries/receipt";
-import { useQuery } from "@apollo/client/react";
+import { useEffect, useState } from "react";
+import { GET_RECEIPTS_BY_USER, SEARCH_RECEIPTS, GET_USER_CLAIMS_FOR_RECEIPT } from "@/graphql/queries/receipt";
+import { useQuery, useLazyQuery } from "@apollo/client/react";
 import { Receipt } from "@/types/Receipt";
 import { ReceiptCard } from "../molecules/receipt-card";
+import { ClaimToggle, ClaimFilter } from "../molecules/claim-toggle";
 
 interface ReceiptListProps {
   userId: string;
   onReceiptClick: (receiptId: string) => void;
 }
 
+interface UserClaimsForReceiptResponse {
+  getUserClaimsForReceipt: {
+    claimId: string;
+    itemId: string;
+  }[];
+}
+
 export function ReceiptList({ userId, onReceiptClick }: ReceiptListProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [committedQuery, setCommittedQuery] = useState("");
   const isSearching = committedQuery.trim().length > 0;
+
+  // use this for toggling receipts by all, claimed (if user has any claims), or unclaimed
+  const [claimFilter, setClaimFilter] = useState<ClaimFilter>("all");
+  const [userClaims, setUserClaims] = useState<Record<string, number>>({});
 
   const { loading: loadingAll, error: errorAll, data: allData } = useQuery<{ getReceiptsByUser: Receipt[] }>(
     GET_RECEIPTS_BY_USER,
@@ -27,6 +39,57 @@ export function ReceiptList({ userId, onReceiptClick }: ReceiptListProps) {
   const loading = isSearching ? loadingSearch : loadingAll;
   const error = isSearching ? errorSearch : errorAll;
   const receipts = isSearching ? searchData?.searchReceipts : allData?.getReceiptsByUser;
+
+  // lazy query for event driven actions -> toggling the claim toggle
+  const [fetchClaims] = useLazyQuery<UserClaimsForReceiptResponse>(GET_USER_CLAIMS_FOR_RECEIPT);
+
+  // need to fetch the claims for the receipt each time the page reloads 
+  useEffect(() => {
+    if (!receipts) return;
+
+    const fetchAllClaims = async () => {
+      const newClaims: Record<string, number> = {};
+
+      for (const receipt of receipts) {
+        const result = await fetchClaims({
+          variables: {
+            receiptId: receipt.receiptId,
+            userId: userId,
+          },
+        });
+
+        newClaims[receipt.receiptId] =
+          result.data?.getUserClaimsForReceipt?.length ?? 0;
+      }
+
+      setUserClaims(newClaims);
+    };
+
+
+    fetchAllClaims();
+  }, [receipts, fetchClaims, userId]);
+
+  // filter for receiptsi based on if the user has any claims
+  const filteredReceipts = receipts?.filter((receipt: Receipt) => {
+    if (claimFilter == "all") {
+      return true; 
+    }
+
+    const claimCount = userClaims[receipt.receiptId] ?? 0;
+    if (claimFilter === "claimed") {
+      return claimCount > 0; 
+    }
+
+    if (claimFilter === "unclaimed") {
+      return claimCount === 0; 
+    }
+
+    if (!userClaims[receipt.receiptId] && claimFilter !== "all") {
+      return false;
+    }
+
+    return true; 
+  })
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter") {
@@ -51,12 +114,15 @@ export function ReceiptList({ userId, onReceiptClick }: ReceiptListProps) {
         onKeyDown={handleKeyDown}
         className="w-full p-2 mb-4 border rounded"
       />
+      <ClaimToggle value={claimFilter} onChange={setClaimFilter} />
+
       {loading && <p>Loading...</p>}
       {error && <p>Error loading receipts.</p>}
       {!loading && !error && isSearching && receipts?.length === 0 && (
         <p>No receipts found matching "{committedQuery}".</p>
       )}
-      {receipts?.map((receipt: Receipt) => (
+
+      {filteredReceipts?.map((receipt: Receipt) => (
         <ReceiptCard key={receipt.receiptId} currentUserId={userId} receipt={receipt} onClick={onReceiptClick} />
       ))}
     </div>

@@ -17,7 +17,7 @@ export default function JoinReceiptForm({ receiptId }: ReceiptFormProps) {
 
     // grab the current user ID from session storage
     useEffect(() => {
-        const storedUser = sessionStorage.getItem("user");
+        const storedUser = localStorage.getItem("user");
         if (storedUser) {
             const parsed = JSON.parse(storedUser);
             setCurrentUserId(parsed.id);
@@ -54,6 +54,7 @@ export default function JoinReceiptForm({ receiptId }: ReceiptFormProps) {
                 <p className="font-mono text-sm break-all rounded-md border border-[var(--border)] p-2">{receiptId}</p>
 
                 <div className="flex gap-3">
+                    {/* <Button onClick={handleSubmit} className="flex-1" disabled={loading || !currentUserId}> */}
                     <Button onClick={handleSubmit} className="flex-1" disabled={loading || !currentUserId}>
                         {loading ? "Joining..." : "Confirm Join"}
                     </Button>
