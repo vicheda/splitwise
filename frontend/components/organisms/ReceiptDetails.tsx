@@ -12,6 +12,7 @@ type ReceiptDetailsProps = {
     receipt: Receipt;
     items: Item[];
     currentUserId: string;
+    lockedItemIds: Set<string>;
     initialClaims: { claimId: string; itemId: string }[];
     // Match schema: create_claim(item_id, user_id) -> ClaimType
     onCreateClaim: (itemId: string, userId: string) => Promise<Claim>;
@@ -34,50 +35,13 @@ export default function ReceiptDetails({
     receipt,
     items,
     currentUserId,
+    lockedItemIds,
     initialClaims,
     onCreateClaim,
     onDeleteClaim,
 }: ReceiptDetailsProps) {
     const [copyFeedback, setCopyFeedback] = useState<string>("");
-
-    // Track claim state per item
-    const [claimStates, setClaimStates] = useState<Record<string, ItemClaimState>>(() =>
-        Object.fromEntries(
-            items.map((item) => {
-                const existing = initialClaims.find((c) => c.itemId === item.itemId);
-                return [
-                    item.itemId,
-                    {
-                        claimId: existing?.claimId ?? null,
-                        isPending: false,
-                        isLockedByOther: false,
-                        claimedByCount: existing ? 1 : 0,
-                    },
-                ];
-            })
-        )
-    );
-
-    // Re-sync state if initialClaims loads after the component mounts
-    useEffect(() => {
-        if (initialClaims.length === 0) return;
-        setClaimStates((prev) =>
-            Object.fromEntries(
-                items.map((item) => {
-                    const existing = initialClaims.find((c) => c.itemId === item.itemId);
-                    return [
-                        item.itemId,
-                        {
-                            // preserve any pending state from user interaction
-                            ...prev[item.itemId],
-                            claimId: existing?.claimId ?? null,
-                            claimedByCount: existing ? 1 : 0,
-                        },
-                    ];
-                })
-            )
-        );
-    }, [initialClaims]);
+    const [pendingId, setPendingId] = useState<string | null>(null);
 
     const handleCopyUrl = () => {
         navigator.clipboard.writeText(receipt.joinUrl)
@@ -94,10 +58,13 @@ export default function ReceiptDetails({
 
     // Calculate the current user's subtotal from their claimed items
     const mySubtotal = items.reduce((sum, item) => {
-        const state = claimStates[item.itemId];
-        if (state.claimId === null) return sum;
-        const share = state.claimedByCount > 0 ? item.price / state.claimedByCount : item.price;
-        return sum + share;
+        const myClaim = initialClaims.find(c => c.itemId === item.itemId);
+        if (!myClaim) return sum;
+
+        // Level 2 Concurrency: If 2 people claim, price is split.
+        // We use item.numClaims which comes from your DB via the items prop.
+        const totalClaimsOnItem = item.numClaims || 1; 
+        return sum + (item.price / totalClaimsOnItem);
     }, 0);
 
     // Tax and tip are proportional to the user's share of the subtotal
@@ -106,55 +73,28 @@ export default function ReceiptDetails({
     const myTip = receipt.tip * proportion;
     const myTotal = mySubtotal + myTax + myTip;
 
-    const handleClaimToggle = useCallback(async (item: Item) => {
-        const state = claimStates[item.itemId];
+    const handleClaimToggle = async (item: Item) => {
+        console.log("Toggling claim for item:", item.name);
 
-        // Block if any request is in-flight on this item
-        if (state.isPending || state.isLockedByOther) return;
+        if (pendingId) return; // Prevent double-clicks
 
-        const isClaimed = state.claimId !== null;
-
-        // Optimistically set pending
-        setClaimStates((prev) => ({
-            ...prev,
-            [item.itemId]: { ...prev[item.itemId], isPending: true },
-        }));
+        const existingClaim = initialClaims.find(c => c.itemId === item.itemId);
+        setPendingId(item.itemId);
 
         try {
-            if (isClaimed) {
-                // delete_claim(claim_id)
-                await onDeleteClaim(state.claimId!);
-                setClaimStates((prev) => ({
-                    ...prev,
-                    [item.itemId]: {
-                        ...prev[item.itemId],
-                        claimId: null,
-                        isPending: false,
-                        claimedByCount: Math.max(0, prev[item.itemId].claimedByCount - 1),
-                    },
-                }));
+            if (existingClaim) {
+                console.log("Deleting claim:", existingClaim.claimId);
+                await onDeleteClaim(existingClaim.claimId);
             } else {
-                // create_claim(item_id, user_id)
-                const newClaim = await onCreateClaim(item.itemId, currentUserId);
-                setClaimStates((prev) => ({
-                    ...prev,
-                    [item.itemId]: {
-                        ...prev[item.itemId],
-                        claimId: newClaim.claimId,
-                        isPending: false,
-                        claimedByCount: prev[item.itemId].claimedByCount + 1,
-                    },
-                }));
+                console.log("Creating claim for item:", item.itemId);
+                await onCreateClaim(item.itemId, currentUserId);
             }
         } catch (err) {
-            console.error("Failed to update claim: ", err);
-            // Rollback pending on failure
-            setClaimStates((prev) => ({
-                ...prev,
-                [item.itemId]: { ...prev[item.itemId], isPending: false },
-            }));
+            console.error("Mutation failed! Check your backend logs:", err);
+        } finally {
+            setPendingId(null);
         }
-    }, [claimStates, currentUserId, onCreateClaim, onDeleteClaim]);
+    };
 
     return (
         <div className="max-w-3xl mx-auto p-4">
@@ -203,33 +143,29 @@ export default function ReceiptDetails({
                 <h2 className="text-lg font-semibold">Items</h2>
                 <ul className = "list-none p-0 m-0 flex flex-col gap-3">
                     {items.map((item) => {
-                        const state = claimStates[item.itemId];
-                        const isClaimed = state.claimId !== null;
-                        const isDisabled = state.isPending || state.isLockedByOther;
-                        const splitCount = state.claimedByCount;
-                        const myShare = isClaimed && splitCount > 1
-                            ? item.price / splitCount
-                            : null;
+                        const myClaim = initialClaims.find(c => c.itemId === item.itemId);
+                        const isClaimedByMe = !!myClaim;
+                        const isSaving = pendingId === item.itemId;
+                        const isLockedByOther = lockedItemIds.has(item.itemId); // ← add this
 
                         return (
                             <li key={item.itemId} className="flex items-center justify-between gap-2">
                                 <input
                                     type="checkbox"
-                                    checked={isClaimed}
-                                    disabled={isDisabled}
+                                    checked={isClaimedByMe}
+                                    disabled={isSaving || isLockedByOther}
                                     onChange={() => handleClaimToggle(item)}
                                 />
-                                <span>{item.name}</span>
+                                <strong style={{ margin: '0 10px' }}>{item.name}</strong>
                                 <span>{formatCurrency(item.price)}</span>
+                                
+                                <span style={{ marginLeft: '15px', color: '#666', fontSize: '0.9em' }}>
+                                    {/* Level 2: Real-time Concurrency Proof */}
+                                    {item.numClaims} {item.numClaims === 1 ? 'claim' : 'claims'} total
+                                </span>
 
-                                {myShare !== null && (
-                                    <span>(you pay {formatCurrency(myShare)})</span>
-                                )}
-                                {splitCount > 1 && (
-                                    <span>Split {splitCount} ways</span>
-                                )}
-                                {state.isPending && <span>Saving...</span>}
-                                {state.isLockedByOther && <span>🔒 Locked</span>}
+                                {isSaving && <span style={{ marginLeft: '10px' }}>Saving...</span>}
+                                {isLockedByOther && <span className="text-yellow-600 text-sm">⏳ Locked...</span>}
                             </li>
                         );
                     })}

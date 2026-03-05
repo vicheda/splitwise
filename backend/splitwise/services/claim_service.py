@@ -1,6 +1,10 @@
+from unittest import result
 from uuid import UUID
 from typing import List
 from django.core.exceptions import ValidationError
+from django.db import transaction
+from asgiref.sync import async_to_sync
+from channels.layers import get_channel_layer
 
 # New linking for organization
 from ..models.user_model import User
@@ -58,32 +62,79 @@ class ClaimService:
     # output: boolean; true if operation successful, false if otherwise
     @staticmethod
     def delete_claim(claim_id: UUID) -> bool:
-        try:
-            claims = Claims.objects.get(claim_id = claim_id)
-            item = claims.item_id
-            item.num_claims -= 1
-            item.save()
-        except Claims.DoesNotExist:
-            raise ValidationError(f"No claim with claim ID {claim_id} exists.")
+        item_id = None
+        receipt_id = None
+        user_id = None
+        result = False
+
+        with transaction.atomic():
+            try:
+                claims = Claims.objects.select_for_update().get(claim_id = claim_id)
+                item = Item.objects.select_for_update().get(item_id=claims.item_id_id)
+                item_id = str(item.item_id)
+                user_id = str(claims.user_id_id)
+                receipt_id = str(item.receipt_id_id)
+
+                if item.num_claims > 0:
+                    item.num_claims -= 1
+                    item.save()
+                
+                deleted, _ = claims.delete()
+                result = deleted > 0
+
+            except Claims.DoesNotExist:
+                raise ValidationError(f"No claim with claim ID {claim_id} exists.")
         
-        deleted, _ = claims.delete()
-        return deleted > 0
+        channel_layer = get_channel_layer()
+        async_to_sync(channel_layer.group_send)(
+            f"receipt_{receipt_id}",
+            {
+                "type": "broadcast_claim",
+                "item_id": item_id,
+                "user_id": user_id
+            }
+        )
+
+        return result
+
+            # deleted, _ = claims.delete()
+            # return deleted > 0
 
     @staticmethod
     def create_claim(item_id: UUID, user_id: UUID) -> Claims:
-        try:
-            item = Item.objects.get(item_id=item_id)
-            user = User.objects.get(user_id=user_id)
-            claim = Claims.objects.create(item_id=item, user_id=user)
+        with transaction.atomic():
+            try:
+                # added select for update to lock the item row until the transaction is complete
+                item = Item.objects.select_for_update().get(item_id=item_id)
+                user = User.objects.get(user_id=user_id)
 
-            item.num_claims += 1
-            item.save()
+                # claim = Claims.objects.create(item_id=item, user_id=user)
+                claim, created = Claims.objects.get_or_create(item_id=item, user_id=user)
+                
+                if not created:
+                    return claim
 
-            return claim
-        except Item.DoesNotExist:
-            raise ValidationError(f"Item {item_id} not found")
-        except User.DoesNotExist:
-            raise ValidationError(f"User {user_id} not found")
+                item.num_claims += 1
+                item.save()
+
+            except Item.DoesNotExist:
+                raise ValidationError(f"Item {item_id} not found")
+            except User.DoesNotExist:
+                raise ValidationError(f"User {user_id} not found")
+            
+        channel_layer = get_channel_layer()
+        async_to_sync(channel_layer.group_send)(
+            f"receipt_{item.receipt_id_id}", # The room ID
+            {
+                "type": "broadcast_claim", # This calls the method in consumers.py
+                "item_id": str(item_id),
+                "user_id": str(user_id)
+            }
+        )
+        
+        return claim
+
+
 
     @staticmethod
     def calculate_user_subtotal(user_id: UUID) -> float:
