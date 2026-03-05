@@ -13,7 +13,7 @@ export function ClaimToggle({ value, onChange }: ClaimToggleProps) {
 
       <button
         className={`px-3 py-1 border rounded ${
-          value === "all" ? "bg-blue-500 text-white" : ""
+          value === "all" ? "bg-[#5c4033] text-white" : ""
         }`}
         onClick={() => onChange("all")}
       >
@@ -22,7 +22,7 @@ export function ClaimToggle({ value, onChange }: ClaimToggleProps) {
 
       <button
         className={`px-3 py-1 border rounded ${
-          value === "claimed" ? "bg-blue-500 text-white" : ""
+          value === "claimed" ? "bg-[#5c4033] text-white" : ""
         }`}
         onClick={() => onChange("claimed")}
       >
@@ -31,7 +31,7 @@ export function ClaimToggle({ value, onChange }: ClaimToggleProps) {
 
       <button
         className={`px-3 py-1 border rounded ${
-          value === "unclaimed" ? "bg-blue-500 text-white" : ""
+          value === "unclaimed" ? "bg-[#5c4033] text-white" : ""
         }`}
         onClick={() => onChange("unclaimed")}
       >
