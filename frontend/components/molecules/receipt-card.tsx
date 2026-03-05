@@ -92,12 +92,15 @@ export function ReceiptCard({ receipt, currentUserId, onClick }: ReceiptCardProp
             <div className="receipt-card-footer">
                 <p>Group Leader: {receipt.groupLeaderId.name}</p>
                 <p>Participants: {receipt.users.map(user => user.name).join(", ")}</p>
-                <div className="receipt-card-actions">
+                {isGroupLeader && (
+                    <div className="receipt-card-actions">
                     <button onClick={handleEdit}>Edit</button>
                     <button onClick={handleDelete} disabled={deleting}>
                         Delete
                     </button>
                 </div>
+                )}
+                
              </div>
         </div>
     );
