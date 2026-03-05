@@ -21,6 +21,8 @@ from ..models.claims_model import Claims
 
 from .item_service import ItemService
 
+from .agent_logic.agent import find_relevant_receipts
+
 class ReceiptService:
 
     # create receipt
@@ -203,3 +205,8 @@ class ReceiptService:
             return False
         except User.DoesNotExist:
             return False
+
+    @staticmethod
+    def search_receipts(user_id: UUID, query: str) -> list[ReceiptType]:
+        relevant_ids = find_relevant_receipts(query, user_id, threshold=60)
+        return [ReceiptService.get_receipt(receipt_id) for receipt_id in relevant_ids]
