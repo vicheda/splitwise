@@ -5,9 +5,10 @@ import { useRouter } from "next/navigation";
 import { useMutation } from "@apollo/client/react";
 import { ADD_USER_TO_RECEIPT } from "@/graphql/mutations/receipt";
 import { Button } from "@/components/atoms/button";
+import { InstructionCard } from "@/components/molecules/instruction-card";
 
 type ReceiptFormProps = {
-  receiptId: string;
+    receiptId: string;
 };
 
 export default function JoinReceiptForm({ receiptId }: ReceiptFormProps) {
@@ -16,7 +17,7 @@ export default function JoinReceiptForm({ receiptId }: ReceiptFormProps) {
 
     // grab the current user ID from session storage
     useEffect(() => {
-        const storedUser = localStorage.getItem("user");
+        const storedUser = sessionStorage.getItem("user");
         if (storedUser) {
             const parsed = JSON.parse(storedUser);
             setCurrentUserId(parsed.id);
@@ -28,14 +29,10 @@ export default function JoinReceiptForm({ receiptId }: ReceiptFormProps) {
 
     // handles joining the receipt upon clicking the confirm button
     const handleSubmit = async () => {
-        console.log("BUTTON CLICKED");
         if (!currentUserId) {
-            console.log("no user id")
             router.push("/");
+            return;
         }
-
-        console.log("current user ID: ", currentUserId);
-        console.log("current receipt ID: ", receiptId);
 
         await joinReceipt({
             variables: {
@@ -49,14 +46,21 @@ export default function JoinReceiptForm({ receiptId }: ReceiptFormProps) {
     }
 
     return (
-        <div>
-            <h1>Join Receipt</h1>
-            {/* temporary for now */}
-            <h2>Joining receipt with ID: {receiptId}</h2> 
+        <InstructionCard
+            title="Join Lobby"
+            backHref="/receipt/join"
+            description="You are about to join receipt ID:"
+        >
+                <p className="font-mono text-sm break-all rounded-md border border-[var(--border)] p-2">{receiptId}</p>
 
-            <Button onClick={handleSubmit}>
-                {loading ? "Joining..." : "Confirm Join"}
-            </Button>
-        </div>
+                <div className="flex gap-3">
+                    <Button onClick={handleSubmit} className="flex-1" disabled={loading || !currentUserId}>
+                        {loading ? "Joining..." : "Confirm Join"}
+                    </Button>
+                    <Button onClick={() => router.push("/")} variant="secondary" className="flex-1">
+                        Cancel
+                    </Button>
+                </div>
+        </InstructionCard>
     );
 }

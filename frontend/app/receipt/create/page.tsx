@@ -4,7 +4,8 @@ import { useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/atoms/button";
 import { FormField } from "@/components/molecules/form-field";
-import Link from "next/link";
+import { InstructionCard } from "@/components/molecules/instruction-card";
+
 export default function CreateReceiptPage() {
     const router = useRouter();
     const [name, setName] = useState("");
@@ -79,12 +80,7 @@ export default function CreateReceiptPage() {
     };
 
     return (
-        <div className="min-h-screen px-5 py-8 flex items-center justify-center">
-            <div className="w-full max-w-[560px] flex flex-col gap-5 rounded-xl border border-[var(--border)] p-5">
-                <header className="flex flex-col gap-2">
-                    <Link href="/" className="text-sm text-gray-500 mb-2">Go back</Link>
-                    <h1 className="text-2xl font-bold">Upload Receipt</h1>
-                </header>
+        <InstructionCard title="Upload Receipt" backHref="/">
 
                 <section className="flex flex-col gap-4 mb-6">
                     <FormField
@@ -132,7 +128,6 @@ export default function CreateReceiptPage() {
                         </Button>
                     </div>
                 </section>
-            </div>
-        </div>
+        </InstructionCard>
     );
 }
