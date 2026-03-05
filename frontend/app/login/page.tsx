@@ -5,6 +5,7 @@ import { Button } from "@/components/atoms/button";
 import { useRouter } from "next/navigation";
 import { LoginForm } from "@/components/organisms/LoginForm";
 import { CreateUserForm } from "@/components/organisms/CreateUserForm";
+import { InstructionCard } from "@/components/molecules/instruction-card";
 
 export default function LoginPage() {
     const router = useRouter();
@@ -20,33 +21,32 @@ export default function LoginPage() {
     };
 
     return (
-        <div className="min-h-screen flex flex-col items-center justify-center p-6" style={{ backgroundColor: "var(--background)" }}>
-            <div className="w-full max-w-md">
-                <div className="bg-white shadow-md rounded-lg p-6 mb-6" style={{border: "1px solid var(--border)"}}>
-                    <div className="flex gap-2 mb-6">
-                        <Button
-                            onClick={() => setIsCreatingUser(false)}
-                            variant={!isCreatingUser ? "primary" : "secondary"}
-                            className ="flex-1"
-                        >
-                            Login
-                        </Button>
-                        <Button
-                            onClick={() => setIsCreatingUser(true)}
-                            variant={isCreatingUser ? "primary" : "secondary"}
-                            className="flex-1"
-                        >
-                            Create New User
-                        </Button>
-                    </div>
-
-                    {isCreatingUser ? (
-                        <CreateUserForm onSuccess={handleSuccess} />
-                    ) : (
-                        <LoginForm onSuccess={handleSuccess} />
-                    )}
-                </div>
+        <InstructionCard
+            title={isCreatingUser ? "Create New User" : "Login"}
+            description="Choose an option below to continue."
+        >
+            <div className="flex gap-2 mb-6">
+                <Button
+                    onClick={() => setIsCreatingUser(false)}
+                    variant={!isCreatingUser ? "primary" : "secondary"}
+                    className ="flex-1"
+                >
+                    Login
+                </Button>
+                <Button
+                    onClick={() => setIsCreatingUser(true)}
+                    variant={isCreatingUser ? "primary" : "secondary"}
+                    className="flex-1"
+                >
+                    Create New User
+                </Button>
             </div>
-        </div>
+
+            {isCreatingUser ? (
+                <CreateUserForm onSuccess={handleSuccess} />
+            ) : (
+                <LoginForm onSuccess={handleSuccess} />
+            )}
+        </InstructionCard>
     );
 }

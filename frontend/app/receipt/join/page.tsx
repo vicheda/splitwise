@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import {FormField} from "@/components/molecules/form-field";
 import {Button} from "@/components/atoms/button";
+import { InstructionCard } from "@/components/molecules/instruction-card";
 
 export default function JoinReceiptPage() {
     const router = useRouter();
@@ -43,25 +44,26 @@ export default function JoinReceiptPage() {
     };
 
     return (
-        <div className="min-h-screen bg-gray-050 flex items-center justify-center p-4">
-            <div className="w-full max-w-md bg-white rounded-lg shadow-md p-6">
-                <h1 className="text-2xl font-bold mb-4">Join Receipt</h1>
-                <p className="mb-4">Paste the receipt URl you want to join...</p>
+        <InstructionCard
+            title="Join Receipt"
+            backHref="/"
+            description="Paste the receipt URL to join..."
+        >
+
                 <FormField
                     label="Receipt URL"
                     value={receiptUrl}
                     onChange={(val) => setReceiptUrl(val)}
-                    placeholder="Enter receipt URL"
+                    placeholder="https://.../receipt/join/abc123"
                     id="receipt-url"
                     required
                     error={error}
                 />
-            {/* buttons */}
-            <div className="flex gap-3 mt-6">
-                <Button className="flex-1" onClick={handleJoin}>Join</Button>
-                <Button onClick={() => router.push("/")} variant="secondary" className="flex-1">Back</Button>
-            </div>
-        </div>
-    </div>
-);
+
+                <div className="flex gap-3">
+                    <Button className="flex-1" onClick={handleJoin}>Join Lobby</Button>
+                    <Button onClick={() => router.push("/")} variant="secondary" className="flex-1">Cancel</Button>
+                </div>
+        </InstructionCard>
+    );
 }
