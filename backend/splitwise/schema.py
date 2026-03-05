@@ -24,6 +24,8 @@ from .services.receipt_service import ReceiptService
 from .services.claim_service import ClaimService
 from .services.item_service import ItemService
 
+from .services.agent_logic.agent import find_relevant_receipts
+
 @strawberry.type
 class Query:
     # Read functions - receipt, items, user
@@ -59,6 +61,10 @@ class Query:
     def get_user_claims_for_receipt(self, receipt_id: UUID, user_id: UUID) -> list[ClaimType]:
         return ClaimService.get_user_claims_for_receipt(receipt_id, user_id)
     
+    @strawberry.field
+    def search_receipts(self, user_id: UUID, query: str) -> list[ReceiptType]:
+        relevant_ids = find_relevant_receipts(query, user_id, threshold=60)
+        return [ReceiptService.get_receipt(receipt_id) for receipt_id in relevant_ids]
 
 @strawberry.type
 class Mutation:

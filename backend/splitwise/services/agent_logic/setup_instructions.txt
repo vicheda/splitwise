@@ -1,0 +1,6 @@
+Dependencies:
+-------------------------------------------------------------------------------
+Run this in your terminal to install dependancies:
+
+>    pip install rapidfuzz
+

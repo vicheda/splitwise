@@ -85,3 +85,25 @@ export const GET_USER_CLAIMS_FOR_RECEIPT = gql`
         }
     }
 `;
+
+export const SEARCH_RECEIPTS = gql`
+  query SearchReceipts($userId: UUID!, $query: String!) {
+    searchReceipts(userId: $userId, query: $query) {
+      receiptId
+      name
+      subtotal
+      tax
+      tip
+      receiptImageUrl
+      joinUrl
+      groupLeaderId {
+        userId
+        name
+      }
+      users {
+        userId
+        name
+      }
+    }
+  }
+`;
