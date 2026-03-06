@@ -73,8 +73,8 @@ class Mutation:
         return UserService.create_user(name, username)
     
     @strawberry.field
-    def create_receipt(self, group_leader_id: UUID, name: str, items: List[ItemInput], subtotal: float, tax: float, tip: float, receipt_image_url: str, receipt_date: Optional[datetime] | None = None) -> ReceiptType:
-        return ReceiptService.create_receipt(group_leader_id, name, items, subtotal, tax, tip, receipt_image_url, receipt_date)
+    def create_receipt(self, group_leader_id: UUID, name: str, items: List[ItemInput], subtotal: float, tax: float, tip: float, receipt_image_url: str) -> ReceiptType:
+        return ReceiptService.create_receipt(group_leader_id, name, items, subtotal, tax, tip, receipt_image_url)
     
     @strawberry.field
     def create_claim(self, item_id: UUID, user_id: UUID) -> ClaimType:
@@ -95,7 +95,6 @@ class Mutation:
         tax: Decimal | None = None,
         tip: Decimal | None = None,
         receipt_image_url: str | None = None,
-        receipt_date: Optional[datetime] | None = None
     ) -> ReceiptType:
         return ReceiptService.update_receipt(
             receipt_id=receipt_id,
@@ -105,7 +104,6 @@ class Mutation:
             tax=tax,
             tip=tip,
             receipt_image_url=receipt_image_url,
-            receipt_date=receipt_date
         )
     
     @strawberry.field

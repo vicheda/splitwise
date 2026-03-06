@@ -5,7 +5,7 @@ export interface Receipt {
     tax: number;
     tip: number;
     receiptImageUrl: string;
-    receiptDate: string;
+    //receiptDate: string;
     joinUrl: string;
     groupLeaderId: {
         userId: string;
