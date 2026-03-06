@@ -1,9 +1,10 @@
 import strawberry
-from typing import List
+from typing import List, Optional
 from uuid import UUID
 #from .models import Receipt, Item, Claims
 #from .service import ReceiptService, ItemService, ClaimService, ReceiptType, ItemType, ClaimType, ItemInput
 from decimal import Decimal
+from datetime import datetime
 
 # linking from the actual folders for organization
 

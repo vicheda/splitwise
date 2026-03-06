@@ -14,6 +14,7 @@ class Receipt(models.Model):
     tip = models.DecimalField(max_digits=10, decimal_places=2)
     receipt_image_url = models.URLField(max_length=200)
     join_url = models.URLField(max_length=200, blank=True, default='')
+    receipt_date = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
         return self.name

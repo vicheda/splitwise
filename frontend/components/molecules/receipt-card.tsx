@@ -5,9 +5,9 @@ import { DELETE_RECEIPT } from "@/graphql/mutations/receipt";
 import { GET_RECEIPTS_BY_USER } from "@/graphql/queries/receipt";
 import { LoadingSkeleton } from "./loading-skeleton";
 interface ReceiptCardProps {
-  receipt: Receipt;
-  currentUserId: string;
-  onClick?: (receiptId: string) => void;
+    receipt: Receipt;
+    currentUserId: string;
+    onClick?: (receiptId: string) => void;
 }
 
 export function ReceiptCard({ receipt, currentUserId, onClick }: ReceiptCardProps) {
@@ -36,23 +36,23 @@ export function ReceiptCard({ receipt, currentUserId, onClick }: ReceiptCardProp
         if (!confirm("Delete this receipt?")) return;
 
         try {
-          await deleteReceipt({
-              variables: {
-                  receiptId: receipt.receiptId
-              },
-              refetchQueries: [ // update the receipt name when router pushes back to /receipt/receiptid 
-                  {
-                      query: GET_RECEIPTS_BY_USER,
-                      variables: { userId: currentUserId },
-                  },                                  
-              ],
-              awaitRefetchQueries: true,
-          });
+            await deleteReceipt({
+                variables: {
+                    receiptId: receipt.receiptId
+                },
+                refetchQueries: [ // update the receipt name when router pushes back to /receipt/receiptid 
+                    {
+                        query: GET_RECEIPTS_BY_USER,
+                        variables: { userId: currentUserId },
+                    },
+                ],
+                awaitRefetchQueries: true,
+            });
 
-          // redirect after deletion
-          router.push("/");
-        } catch(err) {
-          console.error("Error in deleting post: ", err);
+            // redirect after deletion
+            router.push("/");
+        } catch (err) {
+            console.error("Error in deleting post: ", err);
         }
     };
     // show skeleton when deleting
@@ -69,7 +69,7 @@ export function ReceiptCard({ receipt, currentUserId, onClick }: ReceiptCardProp
                     <svg
                         xmlns="http://www.w3.org/2000/svg"
                         viewBox="0 0 24 24"
-                        fill="#facc15"     
+                        fill="#facc15"
                         width="20"
                         height="20"
                     >
@@ -84,6 +84,11 @@ export function ReceiptCard({ receipt, currentUserId, onClick }: ReceiptCardProp
                 <h3 className="receipt-card-title">{receipt.name}</h3>
                 <span className="receipt-total">Total: ${totalAmount.toFixed(2)}</span>
             </div>
+            {receipt.receiptDate && (
+                <p className="text-xs text-gray-400 px-0 mt-1 mb-0">
+                    {new Date(receipt.receiptDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                </p>
+            )}
             <div className="receipt-card-body">
                 <p>Subtotal: ${subtotal.toFixed(2)}</p>
                 <p>Tax: ${tax.toFixed(2)}</p>

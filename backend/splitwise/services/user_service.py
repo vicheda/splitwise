@@ -58,7 +58,7 @@ class UserService:
             user = User.objects.get(user_id=user_id)
             receipts = Receipt.objects.filter(
                 Q(group_leader_id=user) | Q(users=user)
-            ).distinct()
+            ).distinct().order_by('-receipt_date')
             return receipts
         except User.DoesNotExist:
             raise ValidationError(f"User {user_id} not found")
