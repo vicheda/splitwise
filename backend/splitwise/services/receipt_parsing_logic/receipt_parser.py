@@ -6,6 +6,27 @@ import time
 import sys
 import json
 
+BLOCKLIST_PATTERNS = [
+    r'\b(grand\s*)?total\b',
+    r'\bsubtotal\b',
+    r'\bsub-total\b',
+    r'\bgratuity\b',
+    r'\bdiscount\b',
+    r'\bbalance\s*due\b',
+    r'\bamount\s*due\b',
+    r'\bcash\b',
+    r'\bchange\b',
+    r'\bthank\s*you\b',
+    r'\btable\s*\d+\b',
+    r'\bserver\b',
+    r'\bcheck\s*#?\d*\b',
+]
+
+def is_non_item_line(name: str) -> bool:
+    """Return True if the line is metadata, not a claimable receipt item."""
+    normalized = name.strip().lower()
+    return any(re.search(pattern, normalized) for pattern in BLOCKLIST_PATTERNS)
+
 def configure_tesseract():
     """
     **Purpose**
@@ -55,50 +76,48 @@ def extract_text(image):
     text = pytesseract.image_to_string(image, config=custom_config)
     return text
 
-def extract_totals(text: str):
-    totals = {}
-
-    total_match = re.search(r'Total\s*\$?([0-9]+\.[0-9]{2})', text, re.IGNORECASE)
-    tax_match = re.search(r'Tax\s*\$?([0-9]+\.[0-9]{2})', text, re.IGNORECASE)
-    subtotal_match = re.search(r'Subtotal\s*\$?([0-9]+\.[0-9]{2})', text, re.IGNORECASE)
-
-    if total_match:
-        totals["total"] = float(total_match.group(1))
-    if tax_match:
-        totals["tax"] = float(tax_match.group(1))
-    if subtotal_match:
-        totals["subtotal"] = float(subtotal_match.group(1))
-
-    return totals
-
 def extract_items(text: str, callback=None):
     items = []
+    totals = {}
+    TAX = {"tax", "sales tax", "vat"}
+    TIP = {"tip", "tips", "gratuity"}
 
     lines = text.split("\n")
 
     for line in lines:
-        match = re.search(r'^(.{1,50}?)\s+([0-9]+\.[0-9]{2})$', line)
+        match = re.search(r'^(.{1,50}?)\s+\$?([0-9]+\.[0-9]{2})$', line)
         if match:
             name = match.group(1).strip()
+            name = re.sub(r'[$¢§£€¥@#]', '', name).strip()
+            price = float(match.group(2))
             # ignore lines that are mostly symbols
             if all(c in "*-=~ " for c in name):
                 continue
-            price = float(match.group(2))
+
+            if is_non_item_line(name):
+                continue
+
+            if name.lower() in TAX:
+                totals["tax"] = price
+                continue
+
+            if name.lower() in TIP:
+                totals["tip"] = price
+                continue
+                
             items.append({"name": name, "price": price, "quantity": 1})
 
             if callback:
                 callback(items)
                 time.sleep(1)
                 
-    return items
+    return items, totals
 
 def scan_receipt(image_path: str, callback=None):
     configure_tesseract()
     processed = preprocess_image(image_path)
     text = extract_text(processed)
-
-    totals = extract_totals(text)
-    items = extract_items(text, callback=callback)
+    items, totals = extract_items(text, callback=callback)
 
     return text, totals, items
 
@@ -114,6 +133,7 @@ if __name__ == "__main__":
     text, totals, items = scan_receipt(image_path)
     print(json.dumps({
         "text": text,
-        "totals": totals,
+        "tax": totals.get("tax", 0),
+        "tip": totals.get("tip", 0),
         "items": items
     }))

@@ -61,12 +61,12 @@ function OcrItemCard({
 export default function CreateReceiptDetailsPage() {
     const router = useRouter();
     const [name, setName] = useState("");
-    const [subtotal, setSubtotal] = useState("");
     const [tax, setTax] = useState("");
     const [tip, setTip] = useState("");
 
     // state for adding items
     const [confirmedItems, setConfirmedItems] = useState<Item[]>([]);
+    const subtotal = confirmedItems.reduce((sum, item) => sum + item.price, 0).toFixed(2);
     const [ocrItems, setOcrItems] = useState<Item[]>([]);
     const [itemName, setItemName] = useState("");
     const [itemPrice, setItemPrice] = useState("");
@@ -105,6 +105,11 @@ useEffect(() => {
                         itemId: prev[index]?.itemId || `ocr-${index}`
                     }));
                 });
+            }
+
+            if (data.totals) {
+                if (data.totals.tax) setTax(String(data.totals.tax));
+                if (data.totals.tip) setTip(String(data.totals.tip));
             }
 
             if (data.status === "finished") {
@@ -207,6 +212,8 @@ useEffect(() => {
         tax: number;
         tip: number;
         receiptImageUrl: string;
+        receiptDate: string;
+
     };
     type CreateReceiptResult = {
         createReceipt: {id: string;name: string };
@@ -237,6 +244,7 @@ useEffect(() => {
                     tax: parseFloat(tax) || 0,
                     tip: parseFloat(tip) || 0,
                     receiptImageUrl: "https://example.com/receipt.jpg",
+                    receiptDate: new Date().toISOString(),
                 },
             });
             router.push('/');
@@ -261,14 +269,12 @@ useEffect(() => {
             {ocrError && <p className="error">{ocrError}</p>}
             
             <section className="grid gap-3 md:grid-cols-3">
-                <FormField
-                    label="Subtotal"
-                    value={subtotal}
-                    onChange={setSubtotal}
-                    type="input"
-                    placeholder="0.00"
-                    id="receipt-subtotal"
-                />
+                <div className="flex flex-col gap-1">
+                    <label className="text-sm font-medium">Subtotal</label>
+                    <div className="rounded border border-[var(--border)] bg-[var(--bg-muted)] px-3 py-2 text-sm text-[var(--text-muted)]">
+                        ${subtotal}
+                    </div>
+                </div>
                 <FormField
                     label="Tax"
                     value={tax}
@@ -328,7 +334,7 @@ useEffect(() => {
                     placeholder="Enter item price"
                     id="item-price"
                 />
-                <Button variant="secondary" onClick={handleManualAdd}>Add Item</Button>
+                <Button variant="secondary" onClick={handleManualAdd} disabled={isProcessing}>Add Item</Button>
             </section>
 
             {/* list of added items */}
@@ -347,7 +353,7 @@ useEffect(() => {
             )}
             
             <div className="actions">
-                <Button variant="primary" onClick={handleCreate}>
+                <Button variant="primary" onClick={handleCreate} disabled={isProcessing || loading}>
                     {loading ? "Creating..." : "Create Receipt"}
                 </Button>
                 {error && <p>Error creating receipt: {error.message}</p>}
