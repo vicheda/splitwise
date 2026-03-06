@@ -1,3 +1,4 @@
+import json
 import traceback
 
 from django.shortcuts import render
@@ -8,9 +9,13 @@ from django.shortcuts import render
 
 import tempfile
 import os
+import django_rq
 from django.http import JsonResponse
 from django.views.decorators.csrf import csrf_exempt
-from .services.receipt_parsing_logic.receipt_parser import scan_receipt
+from .services.receipt_parsing_logic.tasks import process_receipt_job
+from django_rq.utils import get_connection
+from rq.job import Job
+
 
 @csrf_exempt
 def scan_receipt_view(request):
@@ -26,17 +31,52 @@ def scan_receipt_view(request):
             temp_file.write(chunk)
         temp_file_path = temp_file.name
     try:
-        text, totals, items = scan_receipt(temp_file_path)
+        queue = django_rq.get_queue('default')
+        job = queue.enqueue(process_receipt_job, temp_file_path)
+        
         return JsonResponse({
-            "text": text,
-            "totals": totals,
-            "items": items
+            "message": "Receipt uploaded and processing started.",
+            "job_id": job.id
         })
+        # text, totals, items = process_receipt_job(temp_file_path)
+        # return JsonResponse({
+        #     "text": text,
+        #     "totals": totals,
+        #     "items": items
+        # })
     except Exception as e:
+        if os.path.exists(temp_file_path):
+            os.unlink(temp_file_path)
         traceback.print_exc()  # prints full traceback to terminal
         return JsonResponse({'error': str(e)}, status=500)
-    finally:
-        os.unlink(temp_file_path)
+    # finally:
+    #     os.unlink(temp_file_path)
+
+def get_job_status(request, job_id):
+    connection = django_rq.get_connection('default')
+    progress_data = connection.get(f"receipt_progress:{job_id}")
+
+    if not progress_data:
+        return JsonResponse({"status": "processing", "items": []})        
+    return JsonResponse(json.loads(progress_data))
+        
+    try:
+        job = Job.fetch(job_id, connection=connection)
+    except Exception:
+        return JsonResponse({'error': 'Job not found'}, status=404)
+    
+    if job.is_finished:
+        return JsonResponse({
+            'status': 'finished',
+            'result': job.result
+        })
+    elif job.is_failed:
+        return JsonResponse({
+            'status': 'failed',
+            'error': str(job.exc_info)
+        })
+    else:
+        return JsonResponse({'status': 'processing'})
 
 # @csrf_exempt
 # def scan_receipt_view(request):
