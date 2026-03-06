@@ -2,7 +2,7 @@ import re
 import cv2
 import platform
 import pytesseract
-
+import time
 import sys
 import json
 
@@ -67,7 +67,7 @@ def extract_totals(text: str):
 
     return totals
 
-def extract_items(text: str):
+def extract_items(text: str, callback=None):
     items = []
 
     lines = text.split("\n")
@@ -82,15 +82,19 @@ def extract_items(text: str):
             price = float(match.group(2))
             items.append({"name": name, "price": price, "quantity": 1})
 
+            if callback:
+                callback(items)
+                time.sleep(1)
+                
     return items
 
-def scan_receipt(image_path: str):
+def scan_receipt(image_path: str, callback=None):
     configure_tesseract()
     processed = preprocess_image(image_path)
     text = extract_text(processed)
 
     totals = extract_totals(text)
-    items = extract_items(text)
+    items = extract_items(text, callback=callback)
 
     return text, totals, items
 

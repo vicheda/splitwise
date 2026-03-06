@@ -85,44 +85,99 @@ export default function CreateReceiptDetailsPage() {
         }
     }, []);
 
-    // prefill form if coming from upload with OCR data
-    useEffect(() => {
-        const checkDraft = () => {
-            const raw = sessionStorage.getItem("receiptDraft");
-            if (!raw) return;
+useEffect(() => {
+    console.log("Stage 1: useEffect triggered");
+    let interval: NodeJS.Timeout;
 
-            const draft = JSON.parse(raw);
-            if (draft.name) setName(draft.name);
-            if (draft.processing) {
-                setIsProcessing(true);
-                return;
-            }
-            setIsProcessing(false);
+    const fetchOcrStatus = async (jobId: string) => {
+        console.log("Stage 3: Fetching status for:", jobId);
+        try {
+            const response = await fetch(`http://127.0.0.1:8000/status/${jobId}/`);
+            const data = await response.json();
+            console.log("Stage 4: Data received:", data);
 
-            // if ocr error
-            if (draft.error) {
-                setOcrError(draft.error);
-                return;
-            }
-
-            if (draft.totals?.subtotal) setSubtotal(String(draft.totals.subtotal));
-            if (draft.totals?.tax) setTax(String(draft.totals.tax));
-            if (draft.items?.length) { // give each item a temporary ID to allow for accurate adding and discarding OCR items 
-                setOcrItems(
-                    draft.items.map((item: Item) => ({
+            if (data.items) {
+                console.log("UI received items count:", data.items.length); // DEBUG LOG
+                setOcrItems(prev => {
+                    if (data.items.length === prev.length) return prev;
+                    return data.items.map((item: any, index: number) => ({
                         ...item,
-                        itemId: item.itemId ?? crypto.randomUUID(),
-                    }))
-                );
+                        itemId: prev[index]?.itemId || `ocr-${index}`
+                    }));
+                });
             }
 
-            sessionStorage.removeItem("receiptDraft");
-        };
+            if (data.status === "finished") {
+                setIsProcessing(false);
+                clearInterval(interval);
+            }
+        } catch (err) {
+            console.error("Fetch Error:", err);
+        }
+    };
 
-        checkDraft();
-        const interval = setInterval(checkDraft, 500);
-        return () => clearInterval(interval);
-    }, []);
+    const init = () => {
+        const raw = sessionStorage.getItem("receiptDraft");
+        console.log("Stage 2: Session storage raw value:", raw);
+        
+        if (!raw) {
+            console.warn("No receiptDraft found in sessionStorage!");
+            setIsProcessing(false);
+            return;
+        }
+
+        const draft = JSON.parse(raw);
+        if (draft.jobId) {
+            // setIsProcessing(false); 
+            // Start polling immediately
+            fetchOcrStatus(draft.jobId); 
+            interval = setInterval(() => fetchOcrStatus(draft.jobId), 1000);
+        } else {
+            console.warn("receiptDraft exists but has no jobId!");
+        }
+    };
+
+    init();
+    return () => clearInterval(interval);
+}, []);
+    // prefill form if coming from upload with OCR data
+    // useEffect(() => {
+    //     const checkDraft = () => {
+    //         const raw = sessionStorage.getItem("receiptDraft");
+    //         if (!raw) return;
+
+    //         const draft = JSON.parse(raw);
+    //         if (draft.name) setName(draft.name);
+    //         if (draft.processing) {
+    //             setIsProcessing(true);
+    //             return;
+    //         }
+    //         setIsProcessing(false);
+
+    //         // if ocr error
+    //         if (draft.error) {
+    //             setOcrError(draft.error);
+    //             return;
+    //         }
+
+    //         if (draft.totals?.subtotal) setSubtotal(String(draft.totals.subtotal));
+    //         if (draft.totals?.tax) setTax(String(draft.totals.tax));
+    //         if (draft.items?.length) { // give each item a temporary ID to allow for accurate adding and discarding OCR items 
+    //             setOcrItems(
+    //                 draft.items.map((item: Item) => ({
+    //                     ...item,
+    //                     itemId: item.itemId ?? crypto.randomUUID(),
+    //                 }))
+    //             );
+    //         }
+
+    //         sessionStorage.removeItem("receiptDraft");
+    //     };
+
+    //     checkDraft();
+    //     const interval = setInterval(checkDraft, 500);
+    //     return () => clearInterval(interval);
+    // }, []);
     
     const handleOcrAdd = (item: Item, itemId: string) => {
         setConfirmedItems((prev) => [...prev, item]);
@@ -191,9 +246,9 @@ export default function CreateReceiptDetailsPage() {
     };
 
     // show a skeleton if we are still processing the OCR 
-    if (isProcessing || loading) {
-        return <LoadingSkeleton />;
-    }
+    // if (isProcessing || loading) {
+    //     return <LoadingSkeleton />;
+    // }
 
     return (
         <div className="mx-auto max-w-[900px] px-5 pt-8 pb-10">
@@ -233,9 +288,16 @@ export default function CreateReceiptDetailsPage() {
             </section>
 
             {/* add items */}
-            {ocrItems.length > 0 && (
-                <section className="flex flex-col gap-3">
-                    <h2 className="text-base font-semibold">Review Scanned Items ({ocrItems.length} remaining)</h2>
+            <section className="flex flex-col gap-3">
+                <div className="flex items-center justify-between">
+                    <h2 className="text-base font-semibold">Review Scanned Items</h2>
+                    {/* Subtitle that shows status */}
+                    {isProcessing && !ocrError && (
+                        <span className="text-sm text-blue-500 animate-pulse">Scanning receipt for items...</span>
+                    )}
+                </div>
+
+                {ocrItems.length > 0 && (
                     <div className="grid gap-3 md:grid-cols-2">
                         {ocrItems.map((item) => (
                             <OcrItemCard
@@ -246,9 +308,8 @@ export default function CreateReceiptDetailsPage() {
                             />
                         ))}
                     </div>
-                </section>
-            )}
-
+                )}
+            </section>
             <section className="add-items-section">
                 <h2 className="text-base font-semibold">Add Items</h2>
                 <FormField

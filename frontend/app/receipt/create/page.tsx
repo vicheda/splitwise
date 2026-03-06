@@ -32,20 +32,20 @@ export default function CreateReceiptPage() {
             setError("Please enter a name for the receipt before uploading.");
             return;
         }
+
+        setLoading(true);
         setError("");
         // show skeleton
-        sessionStorage.setItem(
-            "receiptDraft",
-            JSON.stringify({
-                name,
-                processing: true
-            })
-        );
-
-        router.push("/receipt/create/details");
+        // sessionStorage.setItem(
+        //     "receiptDraft",
+        //     JSON.stringify({
+        //         name,
+        //         processing: true
+        //     })
+        // );
         
         // process OCR in the background
-        (async () => {
+        // (async () => {
             
             try {
                 const formData = new FormData();
@@ -66,17 +66,21 @@ export default function CreateReceiptPage() {
                     "receiptDraft",
                     JSON.stringify({
                         name,
-                        ...ocrData,
-                        processing: false
+                        jobId: ocrData.job_id,
+                        // ...ocrData,
+                        processing: true
                     })
                 );
+                
+                router.push("/receipt/create/details");
+
             } catch (err) {
+                console.error("Upload error:", err);
                 setError("Failed to process receipt image. Please try again or enter details manually.");
                 // proceedToDetails(); // without OCR data, allow manual entry
             } finally {
                 setLoading(false);
             }
-        })();
     };
 
     return (
