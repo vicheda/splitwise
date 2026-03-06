@@ -1,0 +1,44 @@
+Downloading Dependencies
+-------------------------
+
+    1. First you need to install the new libraries needed:
+    >   pip install -r requirements.txt
+
+Mac Setup Instructions
+----------------------
+
+Windows Setup Instructions
+--------------------------
+
+    Django RQ uses `fork` to spawn a worker, but this
+    only exists on MacOS / Linux. This means that we
+    cannot run the worker in the normal VSCode terminal.
+    Instead, we need to run it in WSL (Linux).
+
+    1. First, reuse docker container for Redis from project 2.
+       Make sure it is running on port 6379.
+
+    2. Install the WSL extension on VSCode (from Microsoft). Go 
+       to the bottom left corner of VSCode and connect to WSL.
+
+    3. Open a new folder and navigate to wherever the code
+       for this repository exists (probably in /mnt/Users/YOU).
+
+    4. Now we need to recreate the virtual environment in windows.
+       However, you'll probably need to install python using sudo.
+
+       A. Open up powershell and creating a password using these commands:
+       >    wsl -u root
+       >    passwd {USER_NAME}
+
+       B. Then run the following command in the WSL terminal in VSCode
+       >    sudo apt install python3.12-venv
+
+       C. Create a new virtual environment in Linux (this will take long)
+       >    python3 -m venv venv-wsl
+       >    source venv-wsl/bin/activate
+       >    pip install -r requirements.txt
+
+    5. Now we should be able to run the worker.
+    >    python manage.py rqworker default
+

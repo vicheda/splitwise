@@ -54,6 +54,7 @@ INSTALLED_APPS = [
     "channels",
     "corsheaders",
     "splitwise",
+    'django_rq',
 ]
 
 MIDDLEWARE = [
@@ -156,3 +157,11 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/6.0/howto/static-files/
 
 STATIC_URL = "static/"
+
+RQ_QUEUES = {
+    'default': {
+        'HOST': 'localhost',
+        'PORT': 6379,
+        'DB': 0,
+    }
+}
