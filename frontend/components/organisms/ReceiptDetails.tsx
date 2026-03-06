@@ -13,6 +13,7 @@ type ReceiptDetailsProps = {
     items: Item[];
     currentUserId: string;
     lockedItemIds: Set<string>;
+    activeUsers: {id: string, name: string}[];
     initialClaims: { claimId: string; itemId: string }[];
     // Match schema: create_claim(item_id, user_id) -> ClaimType
     onCreateClaim: (itemId: string, userId: string) => Promise<Claim>;
@@ -39,6 +40,7 @@ export default function ReceiptDetails({
     initialClaims,
     onCreateClaim,
     onDeleteClaim,
+    activeUsers
 }: ReceiptDetailsProps) {
     const [copyFeedback, setCopyFeedback] = useState<string>("");
     const [pendingId, setPendingId] = useState<string | null>(null);
@@ -98,6 +100,32 @@ export default function ReceiptDetails({
 
     return (
         <div className="max-w-3xl mx-auto p-4">
+            {/* active users */}
+            <div className="fixed top-4 right-4 bg-white shadow-lg rounded-lg border border-gray-200 p-3 min-w-[150px] z-50">
+                <h3 className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-2 border-b pb-1">
+                    Viewing Now
+                </h3>
+                <ul className="space-y-1.5 m-0 p-0 list-none">
+                    {activeUsers
+                        .slice()
+                        .sort((a, b) => {
+                            if (a.id === currentUserId) return -1;
+                            if (b.id === currentUserId) return 1;
+                            return a.name.localeCompare(b.name);
+                        })
+                        .map(user => (
+                            <li key={user.id} className="flex items-center gap-2 text-sm text-gray-700">
+                                {/* Blinking green dot */}
+                                <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse"></span>
+                                {user.id === currentUserId ? "You" : user.name}
+                            </li>
+                    ))}
+                    {activeUsers.length === 0 && (
+                        <li className="text-sm text-gray-400">Just you</li>
+                    )}
+                </ul>
+            </div>
+
             {/* receipt name */}
             <header className="flex flex-col gap-4">
                 <Link href="/" className="back-link">Go back</Link>

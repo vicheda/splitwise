@@ -9,6 +9,8 @@ class ReceiptConsumer(AsyncWebsocketConsumer):
     async def connect(self):
         self.receipt_id = self.scope['url_route']['kwargs']['receipt_id']
         self.room_group_name = f'receipt_{self.receipt_id}'
+        self.user_id = None
+        self.username = None
 
         # Join the room group
         await self.channel_layer.group_add(
@@ -23,6 +25,15 @@ class ReceiptConsumer(AsyncWebsocketConsumer):
             self.room_group_name,
             self.channel_name
         )
+
+        if self.user_id:
+            await self.channel_layer.group_send(
+                self.room_group_name,
+                {
+                    'type': 'user_left',
+                    'user_id': self.user_id
+                }
+            )
 
     # Receive message from WebSocket (Frontend)
     async def receive(self, text_data):
@@ -52,6 +63,31 @@ class ReceiptConsumer(AsyncWebsocketConsumer):
                     'type': 'error',
                     'message': message
                 }))
+        elif action in ['join', 'ping_presence']:
+            self.user_id = data.get('user_id')
+            self.user_name = data.get('user_name')
+            
+            await self.channel_layer.group_send(
+                self.room_group_name,
+                {
+                    'type': 'user_joined',
+                    'user_id': self.user_id,
+                    'user_name': self.user_name
+                }
+            )
+
+    async def user_left(self, event):
+        await self.send(text_data=json.dumps({
+            'type': 'user_left',
+            'user_id': event['user_id']
+        }))
+        
+    async def user_joined(self, event):
+        await self.send(text_data=json.dumps({
+            'type': 'user_joined',
+            'user_id': event['user_id'],
+            'user_name': event['user_name']
+        }))
 
     # Helper method to talk to the DB safely
     @database_sync_to_async
