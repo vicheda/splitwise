@@ -27,7 +27,7 @@ Windows Setup Instructions
     4. Now we need to recreate the virtual environment in windows.
        However, you'll probably need to install python using sudo.
 
-       A. Open up powershell and creating a password using these commands:
+       A. Open up powershell and create a password using these commands:
        >    wsl -u root
        >    passwd {USER_NAME}
 
@@ -39,6 +39,13 @@ Windows Setup Instructions
        >    source venv-wsl/bin/activate
        >    pip install -r requirements.txt
 
-    5. Now we should be able to run the worker.
+    5. Before running the backend, we'll also need to set up Tesseract again.
+    >    sudo apt-get install tesseract-ocr
+
+    6. Now we should be able to run the worker.
     >    python manage.py rqworker default
+
+    7. In a seperate WSL terminal, run the backend.
+    >    python manage.py runserver
+
 
