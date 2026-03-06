@@ -22,6 +22,10 @@ def configure_tesseract():
         ocr_engine_path = "/opt/homebrew/bin/tesseract"
         pytesseract.pytesseract.tesseract_cmd = ocr_engine_path
 
+    elif system == "Linux":
+        ocr_engine_path = "/usr/bin/tesseract"
+        pytesseract.pytesseract.tesseract_cmd = ocr_engine_path
+
     else:
         raise EnvironmentError("Unsupported OS")
 

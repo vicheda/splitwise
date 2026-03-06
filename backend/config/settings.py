@@ -55,7 +55,6 @@ INSTALLED_APPS = [
     "channels",
     "corsheaders",
     "splitwise",
-    'django_rq',
 ]
 
 MIDDLEWARE = [
