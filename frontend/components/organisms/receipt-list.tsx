@@ -4,7 +4,7 @@ import { useQuery, useLazyQuery } from "@apollo/client/react";
 import { Receipt } from "@/types/Receipt";
 import { ReceiptCard } from "../molecules/receipt-card";
 import { ClaimToggle, ClaimFilter } from "../molecules/claim-toggle";
-
+import { LoadingSkeleton } from "../molecules/loading-skeleton";
 interface ReceiptListProps {
   userId: string;
   onReceiptClick: (receiptId: string) => void;
