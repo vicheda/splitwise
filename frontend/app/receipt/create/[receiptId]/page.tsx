@@ -133,6 +133,7 @@ useEffect(() => {
         }
 
         const draft = JSON.parse(raw);
+        if (draft.name) setName(draft.name);
         if (draft.jobId) {
             // setIsProcessing(false); 
             // Start polling immediately
@@ -213,8 +214,6 @@ useEffect(() => {
         tax: number;
         tip: number;
         receiptImageUrl: string;
-        receiptDate: string;
-
     };
     type CreateReceiptResult = {
         createReceipt: { id: string; name: string };
@@ -244,8 +243,7 @@ useEffect(() => {
                     subtotal: parseFloat(subtotal) || 0,
                     tax: parseFloat(tax) || 0,
                     tip: parseFloat(tip) || 0,
-                    receiptImageUrl: "https://example.com/receipt.jpg",
-                    receiptDate: new Date().toISOString(),
+                    receiptImageUrl: "https://example.com/receipt.jpg"
                 },
             });
             router.push('/');
@@ -267,82 +265,41 @@ useEffect(() => {
                     <h1 className="text-2xl font-bold">Receipt Details</h1>
                 </header>
 
-            {ocrError && <p className="error">{ocrError}</p>}
-            
-            <section className="grid gap-3 md:grid-cols-3">
-                <div className="flex flex-col gap-1">
-                    <label className="text-sm font-medium">Subtotal</label>
-                    <div className="rounded border border-[var(--border)] bg-[var(--bg-muted)] px-3 py-2 text-sm text-[var(--text-muted)]">
-                        ${subtotal}
+                {ocrError && <p className="error">{ocrError}</p>}
+
+                <section className="grid gap-3 md:grid-cols-3">
+                    <div className="flex flex-col gap-1">
+                        <label className="text-sm font-medium">Subtotal</label>
+                        <div className="rounded border border-[var(--border)] bg-[var(--bg-muted)] px-3 py-2 text-sm text-[var(--text-muted)]">
+                            ${subtotal}
+                        </div>
                     </div>
-                </div>
-                <FormField
-                    label="Tax"
-                    value={tax}
-                    onChange={setTax}
-                    type="input"
-                    placeholder="0.00"
-                    id="receipt-tax"
-                />
-                <FormField
-                    label="Tip"
-                    value={tip}
-                    onChange={setTip}
-                    type="input"
-                    placeholder="0.00"
-                    id="receipt-tip"
-                />
-            </section>
+                    <FormField
+                        label="Tax"
+                        value={tax}
+                        onChange={setTax}
+                        type="input"
+                        placeholder="0.00"
+                        id="receipt-tax"
+                    />
+                    <FormField
+                        label="Tip"
+                        value={tip}
+                        onChange={setTip}
+                        type="input"
+                        placeholder="0.00"
+                        id="receipt-tip"
+                    />
+                </section>
 
-            {/* add items */}
-            <section className="flex flex-col gap-3">
-                <div className="flex items-center justify-between">
-                    <h2 className="text-base font-semibold">Review Scanned Items</h2>
-                    {/* Subtitle that shows status */}
-                    {isProcessing && !ocrError && (
-                        <span className="text-sm text-blue-500 animate-pulse">Scanning receipt for items...</span>
-                    )}
-                </div>
-
-                {ocrItems.length > 0 && (
-                    <div className="grid gap-3 md:grid-cols-2">
-                        {ocrItems.map((item) => (
-                            <OcrItemCard
-                                key={item.itemId}
-                                item={item}
-                                onAdd={(edited) => handleOcrAdd(edited, item.itemId!)}
-                                onDiscard={() => handleOcrDiscard(item.itemId!)}
-                            />
-                        ))}
+                <section className="flex flex-col gap-3">
+                    <div className="flex items-center justify-between">
+                        <h2 className="text-base font-semibold">Review Scanned Items</h2>
+                        {isProcessing && !ocrError && (
+                            <span className="text-sm text-blue-500 animate-pulse">Scanning receipt for items...</span>
+                        )}
                     </div>
-                )}
-            </section>
-            <section className="add-items-section">
-                <h2 className="text-base font-semibold">Add Items</h2>
-                <FormField
-                    label="Item Name"
-                    value={itemName}
-                    onChange={setItemName}
-                    type="input"
-                    placeholder="Enter item name"
-                    id="item-name"
-                />
-                <FormField
-                    label="Item Price"
-                    value={itemPrice}
-                    onChange={setItemPrice}
-                    type="input"
-                    placeholder="Enter item price"
-                    id="item-price"
-                />
-                <Button variant="secondary" onClick={handleManualAdd} disabled={isProcessing}>Add Item</Button>
-            </section>
-
-
-                {/* add items */}
-                {ocrItems.length > 0 && (
-                    <section className="flex flex-col gap-3">
-                        <h2 className="text-base font-semibold">Review Scanned Items ({ocrItems.length} remaining)</h2>
+                    {ocrItems.length > 0 && (
                         <div className="grid gap-3 md:grid-cols-2">
                             {ocrItems.map((item) => (
                                 <OcrItemCard
@@ -353,10 +310,10 @@ useEffect(() => {
                                 />
                             ))}
                         </div>
-                    </section>
-                )}
+                    )}
+                </section>
 
-                <section className="add-items-section">
+                <section className="flex flex-col gap-3">
                     <h2 className="text-base font-semibold">Add Items</h2>
                     <FormField
                         label="Item Name"
@@ -374,17 +331,30 @@ useEffect(() => {
                         placeholder="Enter item price"
                         id="item-price"
                     />
-                    <Button variant="secondary" onClick={handleManualAdd}>Add Item</Button>
+                    <Button variant="secondary" onClick={handleManualAdd} disabled={isProcessing}>Add Item</Button>
                 </section>
-            )}
-            
-            <div className="actions">
-                <Button variant="primary" onClick={handleCreate} disabled={isProcessing || loading}>
-                    {loading ? "Creating..." : "Create Receipt"}
-                </Button>
-                {error && <p>Error creating receipt: {error.message}</p>}
-            </div>
 
+                {confirmedItems.length > 0 && (
+                    <section className="flex flex-col gap-3">
+                        <h2 className="text-base font-semibold">Confirmed Items ({confirmedItems.length})</h2>
+                        <ul className="flex flex-col gap-2">
+                            {confirmedItems.map((item) => (
+                                <li key={item.itemId} className="flex items-center justify-between">
+                                    <span>{item.name} — ${item.price.toFixed(2)}</span>
+                                    <Button variant="danger" onClick={() => handleRemoveConfirmed(item.itemId!)}>Remove</Button>
+                                </li>
+                            ))}
+                        </ul>
+                    </section>
+                )}
+
+                <div className="actions">
+                    <Button variant="primary" onClick={handleCreate} disabled={isProcessing || loading}>
+                        {loading ? "Creating..." : "Create Receipt"}
+                    </Button>
+                    {error && <p>Error creating receipt: {error.message}</p>}
+                </div>
+            </div>
         </div>
     );
 }
