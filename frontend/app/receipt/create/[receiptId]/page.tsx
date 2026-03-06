@@ -79,7 +79,7 @@ export default function CreateReceiptDetailsPage() {
 
     // load the logged in user from session storage
     useEffect(() => {
-        const storedUser = sessionStorage.getItem("user");
+        const storedUser = localStorage.getItem("user");
         if (storedUser) {
             const parsed = JSON.parse(storedUser);
             setCurrentUserId(parsed.id);
