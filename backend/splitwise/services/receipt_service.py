@@ -1,7 +1,8 @@
+from datetime import datetime
 from uuid import UUID
 from django.db import transaction
 from django.core.exceptions import ValidationError
-from typing import List
+from typing import List, Optional
 from decimal import Decimal
 
 from django.conf import settings
@@ -52,9 +53,6 @@ class ReceiptService:
                                                 receipt_image_url = receipt_image_url)
                 receipt_id = receipt.receipt_id
 
-                # Add leader to receipt
-                ReceiptService.add_user_to_receipt(receipt_id, group_leader_id)
-                
                 # Create items and calculate subtotal
                 for item_data in items:
 
@@ -199,12 +197,21 @@ class ReceiptService:
         try:
             receipt = Receipt.objects.get(receipt_id=receipt_id)
             user = User.objects.get(user_id=user_id)
+            
+            # check if user is the group leader
+            if receipt.group_leader_id.user_id == user_id:
+                raise ValidationError("Group leader cannot join their own receipt.")
+            
+            # check if user is already in the receipt
+            if receipt.users.filter(user_id=user_id).exists():
+                raise ValidationError("User is already a member of this receipt.")
+            
             receipt.users.add(user)
             return True
         except Receipt.DoesNotExist:
-            return False
+            raise ValidationError(f"Receipt {receipt_id} not found")
         except User.DoesNotExist:
-            return False
+            raise ValidationError(f"User {user_id} not found")
 
     @staticmethod
     def search_receipts(user_id: UUID, query: str) -> list[ReceiptType]:

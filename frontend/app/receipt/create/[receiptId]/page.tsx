@@ -1,9 +1,9 @@
 "use client";
 
-import { useState, useEffect} from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useMutation } from "@apollo/client/react";
-import {useRouter} from "next/navigation";
+import { useRouter } from "next/navigation";
 import { CREATE_RECEIPT } from "@/graphql/mutations/receipt";
 import { GET_RECEIPTS_BY_USER } from "@/graphql/queries/receipt";
 import { FormField } from "@/components/molecules/form-field";
@@ -43,7 +43,7 @@ function OcrItemCard({
                 placeholder="0.00"
                 id={`ocr-price-${item.name}`}
             />
-            <div className = "flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-2">
                 <Button
                     variant="primary"
                     onClick={() => onAdd({ itemId: item.itemId, name, price: parseFloat(price) })}
@@ -63,6 +63,7 @@ export default function CreateReceiptDetailsPage() {
     const [name, setName] = useState("");
     const [tax, setTax] = useState("");
     const [tip, setTip] = useState("");
+
 
     // state for adding items
     const [confirmedItems, setConfirmedItems] = useState<Item[]>([]);
@@ -216,7 +217,7 @@ useEffect(() => {
 
     };
     type CreateReceiptResult = {
-        createReceipt: {id: string;name: string };
+        createReceipt: { id: string; name: string };
     };
 
     const [createReceipt, { loading, error }] = useMutation<CreateReceiptResult, CreateReceiptVars>(
@@ -233,7 +234,7 @@ useEffect(() => {
             console.error("User not loaded yet.");
             return;
         }
-        
+
         try {
             const result = await createReceipt({
                 variables: {
@@ -337,18 +338,43 @@ useEffect(() => {
                 <Button variant="secondary" onClick={handleManualAdd} disabled={isProcessing}>Add Item</Button>
             </section>
 
-            {/* list of added items */}
-            {confirmedItems.length > 0 && (
-                <section className="confirmed-items-section">
-                    <h2 className="text-base font-semibold">Confirmed Items ({confirmedItems.length})</h2>
-                    <ul>
-                        {confirmedItems.map((item) => (
-                            <li key={item.itemId}>
-                                <span>{item.name}-${item.price.toFixed(2)}</span>
-                                <Button variant="danger" onClick={() => handleRemoveConfirmed(item.itemId!)}>Remove</Button>
-                            </li>
-                        ))}
-                    </ul>
+
+                {/* add items */}
+                {ocrItems.length > 0 && (
+                    <section className="flex flex-col gap-3">
+                        <h2 className="text-base font-semibold">Review Scanned Items ({ocrItems.length} remaining)</h2>
+                        <div className="grid gap-3 md:grid-cols-2">
+                            {ocrItems.map((item) => (
+                                <OcrItemCard
+                                    key={item.itemId}
+                                    item={item}
+                                    onAdd={(edited) => handleOcrAdd(edited, item.itemId!)}
+                                    onDiscard={() => handleOcrDiscard(item.itemId!)}
+                                />
+                            ))}
+                        </div>
+                    </section>
+                )}
+
+                <section className="add-items-section">
+                    <h2 className="text-base font-semibold">Add Items</h2>
+                    <FormField
+                        label="Item Name"
+                        value={itemName}
+                        onChange={setItemName}
+                        type="input"
+                        placeholder="Enter item name"
+                        id="item-name"
+                    />
+                    <FormField
+                        label="Item Price"
+                        value={itemPrice}
+                        onChange={setItemPrice}
+                        type="input"
+                        placeholder="Enter item price"
+                        id="item-price"
+                    />
+                    <Button variant="secondary" onClick={handleManualAdd}>Add Item</Button>
                 </section>
             )}
             
@@ -358,7 +384,6 @@ useEffect(() => {
                 </Button>
                 {error && <p>Error creating receipt: {error.message}</p>}
             </div>
-        </div>
 
         </div>
     );

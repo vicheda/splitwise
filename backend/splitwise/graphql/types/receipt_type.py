@@ -20,6 +20,7 @@ class ReceiptType:
     tip: Decimal
     receipt_image_url: str
     join_url: str
+    receipt_date: str | None
 
     @strawberry.field
     def items(self) -> List[ItemType]:

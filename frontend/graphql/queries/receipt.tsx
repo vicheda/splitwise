@@ -10,6 +10,7 @@ export const GET_RECEIPT = gql`
       tip
       receiptImageUrl
       joinUrl
+      receiptDate
       groupLeaderId {
         userId
         name
@@ -43,6 +44,7 @@ export const GET_RECEIPTS_BY_USER = gql`
       tip
       receiptImageUrl
       joinUrl
+      receiptDate
       groupLeaderId {
         userId
         name
@@ -65,6 +67,7 @@ export const GET_RECEIPTS_BY_GROUP_LEADER = gql`
       tip
       receiptImageUrl
       joinUrl
+      receiptDate
       groupLeaderId {
         userId
         name
@@ -96,6 +99,7 @@ export const SEARCH_RECEIPTS = gql`
       tip
       receiptImageUrl
       joinUrl
+      receiptDate
       groupLeaderId {
         userId
         name

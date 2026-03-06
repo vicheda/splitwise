@@ -5,6 +5,7 @@ export const CREATE_RECEIPT = gql`
         createReceipt(groupLeaderId: $groupLeaderId, name: $name, items: $items, subtotal: $subtotal, tax: $tax, tip: $tip, receiptImageUrl: $receiptImageUrl, receiptDate: $receiptDate) {
             receiptId
             name
+            receiptDate
             items {
                 itemId
                 name
@@ -40,6 +41,7 @@ export const UPDATE_RECEIPT = gql`
         ) {
             receiptId
             name
+            receiptDate
             users {
                 userId
                 name
@@ -58,7 +60,7 @@ export const ADD_USER_TO_RECEIPT = gql`
     mutation JoinReceipt($receiptId: UUID!, $userId: UUID!) {
         joinReceipt(receiptId: $receiptId, userId: $userId)
     }
-`;        
+`;
 
 export const CREATE_CLAIM = gql`
     mutation CreateClaim($itemId: UUID!, $userId: UUID!) {
