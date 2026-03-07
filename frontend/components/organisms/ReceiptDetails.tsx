@@ -13,7 +13,7 @@ type ReceiptDetailsProps = {
     items: Item[];
     currentUserId: string;
     lockedItemIds: Set<string>;
-    activeUsers: {id: string, name: string}[];
+    activeUsers: { id: string, name: string }[];
     initialClaims: { claimId: string; itemId: string }[];
     // Match schema: create_claim(item_id, user_id) -> ClaimType
     onCreateClaim: (itemId: string, userId: string) => Promise<Claim>;
@@ -81,8 +81,9 @@ export default function ReceiptDetails({
         return sum + (item.price / totalClaimsOnItem);
     }, 0);
 
-    // Tax and tip are proportional to the user's share of the subtotal
-    const proportion = receipt.subtotal > 0 ? mySubtotal / receipt.subtotal : 0;
+    // Tax and tip are proportional to the user's share of all items
+    const allItemsTotal = items.reduce((sum, item) => sum + Number(item.price), 0);
+    const proportion = allItemsTotal > 0 ? mySubtotal / allItemsTotal : 0;
     const myTax = receipt.tax * proportion;
     const myTip = receipt.tip * proportion;
     const myTotal = mySubtotal + myTax + myTip;
@@ -131,7 +132,7 @@ export default function ReceiptDetails({
                                 <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse"></span>
                                 {user.id === currentUserId ? "You" : user.name}
                             </li>
-                    ))}
+                        ))}
                     {activeUsers.length === 0 && (
                         <li className="text-sm text-gray-400">Just you</li>
                     )}
