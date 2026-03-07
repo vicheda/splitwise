@@ -38,12 +38,24 @@ class ItemService:
         
     # create item
     # input: receipt_id, name, price
-    # output: boolean indicating success or failure
+    # output: the created Item
     @staticmethod
-    def create_item(receipt_id: UUID, name: str, price: Decimal) -> bool:
+    def create_item(receipt_id: UUID, name: str, price: Decimal) -> Item:
         try:
-            Item.objects.create(receipt_id=Receipt.objects.get(receipt_id=receipt_id), name=name, price=price)
+            item = Item.objects.create(receipt_id=Receipt.objects.get(receipt_id=receipt_id), name=name, price=price)
+            return item
+        except Exception as e:
+            raise ValidationError(f"Failed to create item: {e}")
+
+    # delete item
+    # input: item_id
+    # output: boolean indicating success
+    @staticmethod
+    def delete_item(item_id: UUID) -> bool:
+        try:
+            item = Item.objects.get(item_id=item_id)
+            item.delete()
             return True
-        except Exception:
-            return False
+        except Item.DoesNotExist:
+            raise ValidationError(f"Item {item_id} not found")
     

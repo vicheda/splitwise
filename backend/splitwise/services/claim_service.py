@@ -117,6 +117,11 @@ class ClaimService:
                 item.num_claims += 1
                 item.save()
 
+                # Auto-add user as a receipt participant if not already
+                receipt = item.receipt_id
+                if not receipt.users.filter(user_id=user_id).exists():
+                    receipt.users.add(user)
+
             except Item.DoesNotExist:
                 raise ValidationError(f"Item {item_id} not found")
             except User.DoesNotExist:
@@ -156,18 +161,23 @@ class ClaimService:
     def calculate_user_tax(user_id: UUID, receipt_id: UUID) -> float:
         try:
             user = User.objects.get(user_id=user_id)
-            claims = Claims.objects.filter(user_id=user, item_id__receipt_id=receipt_id)
             receipt = Receipt.objects.get(receipt_id=receipt_id)
 
-            receipt_total = sum(claim.item_id.price for claim in claims)
-            receipt_tax = receipt.tax
+            # Get all items on this receipt to compute total
+            all_items = Item.objects.filter(receipt_id=receipt_id)
+            receipt_items_total = float(sum(item.price for item in all_items))
 
-            user_total = ClaimService.calculate_user_subtotal(user_id)
+            if receipt_items_total == 0:
+                return 0.0
 
-            fraction = user_total / receipt_total if receipt_total > 0 else 0
-            tax = fraction * receipt_tax
+            # Get this user's claims on this receipt
+            claims = Claims.objects.filter(user_id=user, item_id__receipt_id=receipt_id)
+            # User's share = sum of (item.price / num_claims) for each claimed item
+            user_share = sum(float(claim.item_id.price) / claim.item_id.num_claims for claim in claims)
 
-            return tax
+            # Proportional fraction of the fixed receipt tax
+            fraction = user_share / receipt_items_total
+            return fraction * float(receipt.tax)
         
         except User.DoesNotExist:
             raise ValidationError(f"User {user_id} not found")
@@ -176,21 +186,26 @@ class ClaimService:
             raise ValidationError(f"Receipt {receipt_id} not found")
         
     @staticmethod
-    def calculate_user_tax(user_id: UUID, receipt_id: UUID) -> float:
+    def calculate_user_tip(user_id: UUID, receipt_id: UUID) -> float:
         try:
             user = User.objects.get(user_id=user_id)
-            claims = Claims.objects.filter(user_id=user, item_id__receipt_id=receipt_id)
             receipt = Receipt.objects.get(receipt_id=receipt_id)
 
-            receipt_total = sum(claim.item_id.price for claim in claims)
-            receipt_tax = receipt.tax
+            # Get all items on this receipt to compute total
+            all_items = Item.objects.filter(receipt_id=receipt_id)
+            receipt_items_total = float(sum(item.price for item in all_items))
 
-            user_total = ClaimService.calculate_user_subtotal(user_id)
+            if receipt_items_total == 0:
+                return 0.0
 
-            fraction = user_total / receipt_total if receipt_total > 0 else 0
-            tax = fraction * receipt_tax
+            # Get this user's claims on this receipt
+            claims = Claims.objects.filter(user_id=user, item_id__receipt_id=receipt_id)
+            # User's share = sum of (item.price / num_claims) for each claimed item
+            user_share = sum(float(claim.item_id.price) / claim.item_id.num_claims for claim in claims)
 
-            return tax
+            # Proportional fraction of the fixed receipt tip
+            fraction = user_share / receipt_items_total
+            return fraction * float(receipt.tip)
         
         except User.DoesNotExist:
             raise ValidationError(f"User {user_id} not found")

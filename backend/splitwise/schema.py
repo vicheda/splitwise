@@ -123,6 +123,21 @@ class Mutation:
     def delete_claim(self, claim_id: UUID) -> bool:
         return ClaimService.delete_claim(claim_id)   
     
+    # Item mutations
+    @strawberry.field
+    def create_item(self, receipt_id: UUID, name: str, price: float) -> ItemType:
+        return ItemService.create_item(receipt_id, name, price)
+    
+    @strawberry.field
+    def update_item(self, item_id: UUID, name: str = None, price: float = None) -> ItemType:
+        return ItemService.update_item(item_id, name=name, price=price)
+    
+    @strawberry.field
+    def delete_item(self, item_id: UUID) -> bool:
+        item = Item.objects.get(item_id=item_id)
+        item.delete()
+        return True
+
     @strawberry.mutation
     def join_receipt(self, receipt_id: UUID, user_id: UUID) -> bool:
         return ReceiptService.add_user_to_receipt(receipt_id, user_id)

@@ -76,6 +76,9 @@ class ReceiptService:
 
                 receipt.save()
 
+                # Add the group leader as a participant on the receipt
+                receipt.users.add(group_leader)
+
                 return receipt
         except Exception as e:
             print("REAL ERROR:", repr(e))
@@ -88,7 +91,7 @@ class ReceiptService:
     # note: only update the fields that are not None
     # i.e. update_receipt(receipt_id, name="New Name") will only update the name of the receipt, and keep the other fields unchanged
     @staticmethod
-    def update_receipt(receipt_id: UUID, name: str = None, subtotal: Decimal = None, tax: Decimal = None, tip: Decimal = None, receipt_image_url: str = None) -> Receipt:
+    def update_receipt(receipt_id: UUID, name: str = None, users: List[UUID] = None, subtotal: Decimal = None, tax: Decimal = None, tip: Decimal = None, receipt_image_url: str = None) -> Receipt:
         try:
             receipt = Receipt.objects.get(receipt_id=receipt_id)
             if name is not None:
@@ -101,6 +104,9 @@ class ReceiptService:
                 receipt.tip = tip
             if receipt_image_url is not None:
                 receipt.receipt_image_url = receipt_image_url
+            if users is not None:
+                user_objects = User.objects.filter(user_id__in=users)
+                receipt.users.set(user_objects)
             
             receipt.save()
             return receipt
