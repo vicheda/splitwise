@@ -56,10 +56,9 @@ def get_job_status(request, job_id):
     connection = django_rq.get_connection('default')
     progress_data = connection.get(f"receipt_progress:{job_id}")
 
-    if not progress_data:
-        return JsonResponse({"status": "processing", "items": []})        
-    return JsonResponse(json.loads(progress_data))
-        
+    if progress_data:
+        return JsonResponse(json.loads(progress_data))
+
     try:
         job = Job.fetch(job_id, connection=connection)
     except Exception:
@@ -68,15 +67,17 @@ def get_job_status(request, job_id):
     if job.is_finished:
         return JsonResponse({
             'status': 'finished',
-            'result': job.result
+            'items': [],
+            'totals': {}
         })
     elif job.is_failed:
         return JsonResponse({
             'status': 'failed',
-            'error': str(job.exc_info)
+            'error': 'Receipt scan failed. Please try again with a clearer image.',
+            'items': []
         })
     else:
-        return JsonResponse({'status': 'processing'})
+        return JsonResponse({'status': 'processing', 'items': []})
 
 # @csrf_exempt
 # def scan_receipt_view(request):
