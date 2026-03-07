@@ -253,7 +253,16 @@ useEffect(() => {
         }
 
         try {
-            const result = await createReceipt({
+            // create a temporary placeholder receipt to show skeleton
+            sessionStorage.setItem("creatingReceipt", JSON.stringify({
+                name,
+                subtotal: parseFloat(subtotal) || 0,
+                tax: parseFloat(tax) || 0,
+                tip: parseFloat(tip) || 0,
+            }));
+
+            // start the mutation (don't wait, will refetch when done)
+            createReceipt({
                 variables: {
                     groupLeaderId: currentUserId,
                     name,
@@ -264,6 +273,8 @@ useEffect(() => {
                     receiptImageUrl: "https://example.com/receipt.jpg"
                 },
             });
+
+            // redirect immediately
             router.push('/');
         } catch (err) {
             console.error("Error creating receipt:", err);
