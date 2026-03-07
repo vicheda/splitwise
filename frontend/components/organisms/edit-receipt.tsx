@@ -8,6 +8,8 @@ import { UPDATE_RECEIPT } from "@/graphql/mutations/receipt";
 import { Receipt } from "@/types/Receipt";
 import { Item } from "@/types/Item";
 import { FormField } from "@/components/molecules/form-field";
+import { Button } from "@/components/atoms/button";
+import Link from "next/link";
 import UserChecklist from "../molecules/member-checklist";
 
 type ReceiptQuery = {
@@ -65,7 +67,7 @@ export default function EditReceipt({
     // handlers 
     //
     // used for submitting the form 
-    const handleSubmit = async (e: React.SubmitEvent) => {
+    const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
 
         try {
@@ -101,45 +103,52 @@ export default function EditReceipt({
     };
 
     return (
-        <div>
-            <h1>Edit Receipt {receipt.name}</h1>
-            <form onSubmit={handleSubmit}>
-                {/* receipt name  */}
-                <FormField
-                    label="Receipt Name"
-                    value={name}
-                    id="receipt-name"
-                    onChange={setName}
-                />
+        <div className="mx-auto max-w-[900px] px-5 pt-8 pb-10">
+            <div className="flex flex-col gap-5 rounded-xl border border-[var(--border)] p-5">
+                <header className="flex flex-col gap-2">
+                    <Link href={`/receipt/${receiptId}`} className="text-sm text-gray-500 mb-2">Go back</Link>
+                    <h1 className="text-2xl font-bold">Edit Receipt: {receipt.name}</h1>
+                </header>
+                <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+                    {/* receipt name  */}
+                    <section className="flex flex-col gap-3">
+                        <FormField
+                            label="Receipt Name"
+                            value={name}
+                            id="receipt-name"
+                            onChange={setName}
+                            type="input"
+                            placeholder="Receipt name"
+                        />
+                    </section>
 
+                    {/* receipt members */}
+                    <section className="flex flex-col gap-3">
+                        <h2 className="text-base font-semibold">Receipt Members</h2>
+                        <UserChecklist
+                            users={receiptData!.getReceipt.users}
+                            selectedUsers={users}
+                            onToggle={toggleUser}
+                        />
+                    </section>
 
-                {/* receipt members */}
-                <section>
-                    <h2>Receipt Members</h2>
-                    <UserChecklist
-                        users={receiptData!.getReceipt.users}
-                        selectedUsers={users}
-                        onToggle={toggleUser}
-                    />
-                </section>
+                    {/* */}
+                    {/* TODO: allow for manual editing of receipt items in case OCR messes up  */}
+                    {/* */}
 
-                {/* */}
-                {/* TODO: allow for manual editing of receipt items in case OCR messes up  */}
-                {/* */}
+                    {/* submit form buttons */}
+                    <div className="actions">
+                        <Button
+                            variant="primary"
+                            type="submit"
+                            disabled={updating}
+                        >
+                            {updating ? "Saving..." : "Submit"}
+                        </Button>
+                    </div>
 
-                {/* submit form buttons */}
-                <button
-                    type="submit"
-                    disabled={updating}
-                    className="mt-4 px-4 py-2 bg-black text-white rounded disabled:opacity-50"
-                >
-                    {updating ? "Saving..." : "Submit"}
-                </button>
-
-
-            </form>
-
-
+                </form>
+            </div>
         </div>
     );
 }
