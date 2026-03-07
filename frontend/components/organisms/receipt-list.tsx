@@ -116,7 +116,14 @@ export function ReceiptList({ userId, onReceiptClick }: ReceiptListProps) {
       />
       <ClaimToggle value={claimFilter} onChange={setClaimFilter} />
 
-      {loading && <p>Loading...</p>}
+      {loading && (
+        <div className="space-y-4">
+          {[...Array(3)].map((_, idx) => (
+            <LoadingSkeleton key={idx}/>
+          ))}
+        </div>
+      )}
+      
       {error && <p>Error loading receipts.</p>}
       {!loading && !error && isSearching && receipts?.length === 0 && (
         <p>No receipts found matching "{committedQuery}".</p>
