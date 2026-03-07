@@ -10,6 +10,7 @@ import { Receipt } from "@/types/Receipt";
 import { Item } from "@/types/Item";
 import { Claim } from "@/types/Claim";
 import { useEffect, useRef } from "react";
+import { LoadingSkeleton } from "@/components/molecules/loading-skeleton";
 
 type ReceiptQuery = {
     getReceipt: Receipt;
@@ -201,7 +202,7 @@ export default function ReceiptDetailsPage({
 
     if (!receiptQuery.data || !itemsQuery.data || !claimsQuery.data) {
             if (receiptQuery.loading || itemsQuery.loading || claimsQuery.loading) {
-                return <div className="p-10 text-center">Loading Receipt...</div>;
+                return <LoadingSkeleton />;
             }
     }
 
