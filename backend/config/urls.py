@@ -17,7 +17,9 @@ Including another URLconf
 
 from django.contrib import admin
 from django.urls import path
+from splitwise import views
 from splitwise.views import scan_receipt_view
+from splitwise.views import get_job_status
 from strawberry.django.views import GraphQLView
 import splitwise.schema as schema
 from django.views.decorators.csrf import csrf_exempt
@@ -26,4 +28,5 @@ urlpatterns = [
     path("admin/", admin.site.urls),
     path('graphql/', csrf_exempt(GraphQLView.as_view(schema=schema.schema))),
     path('scan/', csrf_exempt(scan_receipt_view), name='scan_receipt'),
+    path('status/<str:job_id>/', views.get_job_status, name='get_job_status'),
 ]
