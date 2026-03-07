@@ -22,6 +22,10 @@ export function ReceiptList({ userId, onReceiptClick }: ReceiptListProps) {
   const [committedQuery, setCommittedQuery] = useState("");
   const isSearching = committedQuery.trim().length > 0;
 
+  // check if a receipt is being created
+  const [isCreating, setIsCreating] = useState(false);
+  const [receiptCountOnArrival, setReceiptCountOnArrival] = useState<number | null>(null);
+
   // use this for toggling receipts by all, claimed (if user has any claims), or unclaimed
   const [claimFilter, setClaimFilter] = useState<ClaimFilter>("all");
   const [userClaims, setUserClaims] = useState<Record<string, number>>({});
@@ -42,6 +46,28 @@ export function ReceiptList({ userId, onReceiptClick }: ReceiptListProps) {
 
   // lazy query for event driven actions -> toggling the claim toggle
   const [fetchClaims] = useLazyQuery<UserClaimsForReceiptResponse>(GET_USER_CLAIMS_FOR_RECEIPT);
+
+  // check if a receipt is being created on mount
+  useEffect(() => {
+    const creatingReceipt = sessionStorage.getItem("creatingReceipt");
+    if (creatingReceipt) {
+      setIsCreating(true);
+      // get current count when we detect creation started
+      setReceiptCountOnArrival(receipts?.length ?? 0);
+    }
+  }, []);
+
+  // show skeleton only when receipt count increases (new receipt is added)
+  useEffect(() => {
+    if (!isCreating || receiptCountOnArrival === null) return;
+    
+    const currentCount = receipts?.length ?? 0;
+    // remove skeleton when new receipt count > as new receipt has been loaded
+    if (currentCount > receiptCountOnArrival) {
+      sessionStorage.removeItem("creatingReceipt");
+      setIsCreating(false);
+    }
+  }, [receipts]);
 
   // need to fetch the claims for the receipt each time the page reloads 
   useEffect(() => {
@@ -123,11 +149,13 @@ export function ReceiptList({ userId, onReceiptClick }: ReceiptListProps) {
           ))}
         </div>
       )}
-      
       {error && <p>Error loading receipts.</p>}
       {!loading && !error && isSearching && receipts?.length === 0 && (
         <p>No receipts found matching "{committedQuery}".</p>
       )}
+
+      {/* show skeleton for receipt being created */}
+      {isCreating && <LoadingSkeleton />}
 
       {filteredReceipts?.map((receipt: Receipt) => (
         <ReceiptCard key={receipt.receiptId} currentUserId={userId} receipt={receipt} onClick={onReceiptClick} />
