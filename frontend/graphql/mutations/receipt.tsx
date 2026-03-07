@@ -77,3 +77,31 @@ export const DELETE_CLAIM = gql`
         deleteClaim(claimId: $claimId)
     }
 `;
+
+export const CREATE_ITEM = gql`
+    mutation CreateItem($receiptId: UUID!, $name: String!, $price: Float!) {
+        createItem(receiptId: $receiptId, name: $name, price: $price) {
+            itemId
+            name
+            price
+            numClaims
+        }
+    }
+`;
+
+export const UPDATE_ITEM = gql`
+    mutation UpdateItem($itemId: UUID!, $name: String, $price: Float) {
+        updateItem(itemId: $itemId, name: $name, price: $price) {
+            itemId
+            name
+            price
+            numClaims
+        }
+    }
+`;
+
+export const DELETE_ITEM = gql`
+    mutation DeleteItem($itemId: UUID!) {
+        deleteItem(itemId: $itemId)
+    }
+`;
