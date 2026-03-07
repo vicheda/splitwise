@@ -46,7 +46,7 @@ function OcrItemCard({
             <div className="flex flex-wrap gap-2">
                 <Button
                     variant="primary"
-                    onClick={() => onAdd({ itemId: item.itemId, name, price: parseFloat(price) })}
+                    onClick={() => onAdd({ itemId: item.itemId, name, price: parseFloat(price), numClaims: 0 })}
                 >
                     Add Item
                 </Button>
@@ -73,6 +73,7 @@ export default function CreateReceiptDetailsPage() {
     const [itemPrice, setItemPrice] = useState("");
     const [isProcessing, setIsProcessing] = useState(true);
     const [ocrError, setOcrError] = useState("");
+    const showParsingSkeleton = isProcessing && !ocrError;
 
     // handles storing the current user that's logged in
     const [currentUserId, setCurrentUserId] = useState<string | null>(null);
@@ -94,8 +95,18 @@ useEffect(() => {
         console.log("Stage 3: Fetching status for:", jobId);
         try {
             const response = await fetch(`http://127.0.0.1:8000/status/${jobId}/`);
+            if (!response.ok) {
+                throw new Error("Unable to fetch scan status.");
+            }
             const data = await response.json();
             console.log("Stage 4: Data received:", data);
+
+            if (data.status === "failed") {
+                setOcrError(data.error || "Receipt scan failed. You can continue by adding items manually.");
+                setIsProcessing(false);
+                clearInterval(interval);
+                return;
+            }
 
             if (data.items) {
                 console.log("UI received items count:", data.items.length); // DEBUG LOG
@@ -119,6 +130,9 @@ useEffect(() => {
             }
         } catch (err) {
             console.error("Fetch Error:", err);
+            setOcrError("Unable to get scan results right now. You can add items manually.");
+            setIsProcessing(false);
+            clearInterval(interval);
         }
     };
 
@@ -141,6 +155,7 @@ useEffect(() => {
             interval = setInterval(() => fetchOcrStatus(draft.jobId), 1000);
         } else {
             console.warn("receiptDraft exists but has no jobId!");
+            setIsProcessing(false);
         }
     };
 
@@ -197,7 +212,7 @@ useEffect(() => {
 
     const handleManualAdd = () => {
         if (!itemName || !itemPrice) return;
-        setConfirmedItems((prev) => [...prev, { itemId: crypto.randomUUID(), name: itemName, price: parseFloat(itemPrice) }]);
+        setConfirmedItems((prev) => [...prev, { itemId: crypto.randomUUID(), name: itemName, price: parseFloat(itemPrice), numClaims: 0 }]);
         setItemName("");
         setItemPrice("");
     };
@@ -209,7 +224,10 @@ useEffect(() => {
     type CreateReceiptVars = {
         groupLeaderId: string;
         name: string;
-        items: Item[];
+        items: Array<{
+            name: string;
+            price: number;
+        }>;
         subtotal: number;
         tax: number;
         tip: number;
@@ -252,11 +270,6 @@ useEffect(() => {
         }
     };
 
-    // show a skeleton if we are still processing the OCR 
-    // if (isProcessing || loading) {
-    //     return <LoadingSkeleton />;
-    // }
-
     return (
         <div className="mx-auto max-w-[900px] px-5 pt-8 pb-10">
             <div className="flex flex-col gap-5 rounded-xl border border-[var(--border)] p-5">
@@ -295,11 +308,8 @@ useEffect(() => {
                 <section className="flex flex-col gap-3">
                     <div className="flex items-center justify-between">
                         <h2 className="text-base font-semibold">Review Scanned Items</h2>
-                        {isProcessing && !ocrError && (
-                            <span className="text-sm text-blue-500 animate-pulse">Scanning receipt for items...</span>
-                        )}
                     </div>
-                    {ocrItems.length > 0 && (
+                    {(ocrItems.length > 0 || showParsingSkeleton) && (
                         <div className="grid gap-3 md:grid-cols-2">
                             {ocrItems.map((item) => (
                                 <OcrItemCard
@@ -309,7 +319,11 @@ useEffect(() => {
                                     onDiscard={() => handleOcrDiscard(item.itemId!)}
                                 />
                             ))}
+                            {showParsingSkeleton && <LoadingSkeleton />}
                         </div>
+                    )}
+                    {!isProcessing && ocrItems.length === 0 && (
+                        <p className="text-sm text-gray-500">No items scanned. You can add items manually below.</p>
                     )}
                 </section>
 

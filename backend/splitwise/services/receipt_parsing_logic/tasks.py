@@ -40,14 +40,14 @@ def process_receipt_job(file_path):
 
         logger.info(f"OCR Job Complete for {file_path}")
 
-        # return {
-        #     "text": text,
-        #     "totals": totals,
-        #     "items": items
-        # }
 
     except Exception as e:
         logger.error(f"Error processing {file_path}: {e}")
+        connection.set(progress_key, json.dumps({
+            "status": "failed",
+            "error": "Receipt scan failed. Please try again with a clearer image.",
+            "items": []
+        }), ex=3600)
         raise e
     finally:
         if os.path.exists(file_path):
