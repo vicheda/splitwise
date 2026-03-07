@@ -46,7 +46,7 @@ function OcrItemCard({
             <div className="flex flex-wrap gap-2">
                 <Button
                     variant="primary"
-                    onClick={() => onAdd({ itemId: item.itemId, name, price: parseFloat(price) })}
+                    onClick={() => onAdd({ itemId: item.itemId, name, price: parseFloat(price), numClaims: 0 })}
                 >
                     Add Item
                 </Button>
@@ -61,18 +61,19 @@ function OcrItemCard({
 export default function CreateReceiptDetailsPage() {
     const router = useRouter();
     const [name, setName] = useState("");
-    const [subtotal, setSubtotal] = useState("");
     const [tax, setTax] = useState("");
     const [tip, setTip] = useState("");
 
 
     // state for adding items
     const [confirmedItems, setConfirmedItems] = useState<Item[]>([]);
+    const subtotal = confirmedItems.reduce((sum, item) => sum + item.price, 0).toFixed(2);
     const [ocrItems, setOcrItems] = useState<Item[]>([]);
     const [itemName, setItemName] = useState("");
     const [itemPrice, setItemPrice] = useState("");
     const [isProcessing, setIsProcessing] = useState(true);
     const [ocrError, setOcrError] = useState("");
+    const showParsingSkeleton = isProcessing && !ocrError;
 
     // handles storing the current user that's logged in
     const [currentUserId, setCurrentUserId] = useState<string | null>(null);
@@ -86,45 +87,120 @@ export default function CreateReceiptDetailsPage() {
         }
     }, []);
 
-    // prefill form if coming from upload with OCR data
-    useEffect(() => {
-        const checkDraft = () => {
-            const raw = sessionStorage.getItem("receiptDraft");
-            if (!raw) return;
+useEffect(() => {
+    console.log("Stage 1: useEffect triggered");
+    let interval: NodeJS.Timeout;
 
-            const draft = JSON.parse(raw);
-            if (draft.name) setName(draft.name);
-            if (draft.processing) {
-                setIsProcessing(true);
+    const fetchOcrStatus = async (jobId: string) => {
+        console.log("Stage 3: Fetching status for:", jobId);
+        try {
+            const response = await fetch(`http://127.0.0.1:8000/status/${jobId}/`);
+            if (!response.ok) {
+                throw new Error("Unable to fetch scan status.");
+            }
+            const data = await response.json();
+            console.log("Stage 4: Data received:", data);
+
+            if (data.status === "failed") {
+                setOcrError(data.error || "Receipt scan failed. You can continue by adding items manually.");
+                setIsProcessing(false);
+                clearInterval(interval);
                 return;
             }
-            setIsProcessing(false);
 
-            // if ocr error
-            if (draft.error) {
-                setOcrError(draft.error);
-                return;
-            }
-
-            if (draft.totals?.subtotal) setSubtotal(String(draft.totals.subtotal));
-            if (draft.totals?.tax) setTax(String(draft.totals.tax));
-            if (draft.items?.length) { // give each item a temporary ID to allow for accurate adding and discarding OCR items 
-                setOcrItems(
-                    draft.items.map((item: Item) => ({
+            if (data.items) {
+                console.log("UI received items count:", data.items.length); // DEBUG LOG
+                setOcrItems(prev => {
+                    if (data.items.length === prev.length) return prev;
+                    return data.items.map((item: any, index: number) => ({
                         ...item,
-                        itemId: item.itemId ?? crypto.randomUUID(),
-                    }))
-                );
+                        itemId: prev[index]?.itemId || `ocr-${index}`
+                    }));
+                });
             }
 
-            sessionStorage.removeItem("receiptDraft");
-        };
+            if (data.totals) {
+                if (data.totals.tax) setTax(String(data.totals.tax));
+                if (data.totals.tip) setTip(String(data.totals.tip));
+            }
 
-        checkDraft();
-        const interval = setInterval(checkDraft, 500);
-        return () => clearInterval(interval);
-    }, []);
+            if (data.status === "finished") {
+                setIsProcessing(false);
+                clearInterval(interval);
+            }
+        } catch (err) {
+            console.error("Fetch Error:", err);
+            setOcrError("Unable to get scan results right now. You can add items manually.");
+            setIsProcessing(false);
+            clearInterval(interval);
+        }
+    };
 
+    const init = () => {
+        const raw = sessionStorage.getItem("receiptDraft");
+        console.log("Stage 2: Session storage raw value:", raw);
+        
+        if (!raw) {
+            console.warn("No receiptDraft found in sessionStorage!");
+            setIsProcessing(false);
+            return;
+        }
+
+        const draft = JSON.parse(raw);
+        if (draft.name) setName(draft.name);
+        if (draft.jobId) {
+            // setIsProcessing(false); 
+            // Start polling immediately
+            fetchOcrStatus(draft.jobId); 
+            interval = setInterval(() => fetchOcrStatus(draft.jobId), 1000);
+        } else {
+            console.warn("receiptDraft exists but has no jobId!");
+            setIsProcessing(false);
+        }
+    };
+
+    init();
+    return () => clearInterval(interval);
+}, []);
+    // prefill form if coming from upload with OCR data
+    // useEffect(() => {
+    //     const checkDraft = () => {
+    //         const raw = sessionStorage.getItem("receiptDraft");
+    //         if (!raw) return;
+
+    //         const draft = JSON.parse(raw);
+    //         if (draft.name) setName(draft.name);
+    //         if (draft.processing) {
+    //             setIsProcessing(true);
+    //             return;
+    //         }
+    //         setIsProcessing(false);
+
+    //         // if ocr error
+    //         if (draft.error) {
+    //             setOcrError(draft.error);
+    //             return;
+    //         }
+
+    //         if (draft.totals?.subtotal) setSubtotal(String(draft.totals.subtotal));
+    //         if (draft.totals?.tax) setTax(String(draft.totals.tax));
+    //         if (draft.items?.length) { // give each item a temporary ID to allow for accurate adding and discarding OCR items 
+    //             setOcrItems(
+    //                 draft.items.map((item: Item) => ({
+    //                     ...item,
+    //                     itemId: item.itemId ?? crypto.randomUUID(),
+    //                 }))
+    //             );
+    //         }
+
+    //         sessionStorage.removeItem("receiptDraft");
+    //     };
+
+    //     checkDraft();
+    //     const interval = setInterval(checkDraft, 500);
+    //     return () => clearInterval(interval);
+    // }, []);
+    
     const handleOcrAdd = (item: Item, itemId: string) => {
         setConfirmedItems((prev) => [...prev, item]);
         setOcrItems((prev) => prev.filter((i) => i.itemId !== itemId));
@@ -136,7 +212,7 @@ export default function CreateReceiptDetailsPage() {
 
     const handleManualAdd = () => {
         if (!itemName || !itemPrice) return;
-        setConfirmedItems((prev) => [...prev, { itemId: crypto.randomUUID(), name: itemName, price: parseFloat(itemPrice) }]);
+        setConfirmedItems((prev) => [...prev, { itemId: crypto.randomUUID(), name: itemName, price: parseFloat(itemPrice), numClaims: 0 }]);
         setItemName("");
         setItemPrice("");
     };
@@ -148,7 +224,10 @@ export default function CreateReceiptDetailsPage() {
     type CreateReceiptVars = {
         groupLeaderId: string;
         name: string;
-        items: Item[];
+        items: Array<{
+            name: string;
+            price: number;
+        }>;
         subtotal: number;
         tax: number;
         tip: number;
@@ -182,7 +261,7 @@ export default function CreateReceiptDetailsPage() {
                     subtotal: parseFloat(subtotal) || 0,
                     tax: parseFloat(tax) || 0,
                     tip: parseFloat(tip) || 0,
-                    receiptImageUrl: "https://example.com/receipt.jpg",
+                    receiptImageUrl: "https://example.com/receipt.jpg"
                 },
             });
             router.push('/');
@@ -190,11 +269,6 @@ export default function CreateReceiptDetailsPage() {
             console.error("Error creating receipt:", err);
         }
     };
-
-    // show a skeleton if we are still processing the OCR 
-    if (isProcessing || loading) {
-        return <LoadingSkeleton />;
-    }
 
     return (
         <div className="mx-auto max-w-[900px] px-5 pt-8 pb-10">
@@ -207,14 +281,12 @@ export default function CreateReceiptDetailsPage() {
                 {ocrError && <p className="error">{ocrError}</p>}
 
                 <section className="grid gap-3 md:grid-cols-3">
-                    <FormField
-                        label="Subtotal"
-                        value={subtotal}
-                        onChange={setSubtotal}
-                        type="input"
-                        placeholder="0.00"
-                        id="receipt-subtotal"
-                    />
+                    <div className="flex flex-col gap-1">
+                        <label className="text-sm font-medium">Subtotal</label>
+                        <div className="rounded border border-[var(--border)] bg-[var(--bg-muted)] px-3 py-2 text-sm text-[var(--text-muted)]">
+                            ${subtotal}
+                        </div>
+                    </div>
                     <FormField
                         label="Tax"
                         value={tax}
@@ -233,12 +305,11 @@ export default function CreateReceiptDetailsPage() {
                     />
                 </section>
 
-
-
-                {/* add items */}
-                {ocrItems.length > 0 && (
-                    <section className="flex flex-col gap-3">
-                        <h2 className="text-base font-semibold">Review Scanned Items ({ocrItems.length} remaining)</h2>
+                <section className="flex flex-col gap-3">
+                    <div className="flex items-center justify-between">
+                        <h2 className="text-base font-semibold">Review Scanned Items</h2>
+                    </div>
+                    {(ocrItems.length > 0 || showParsingSkeleton) && (
                         <div className="grid gap-3 md:grid-cols-2">
                             {ocrItems.map((item) => (
                                 <OcrItemCard
@@ -248,11 +319,15 @@ export default function CreateReceiptDetailsPage() {
                                     onDiscard={() => handleOcrDiscard(item.itemId!)}
                                 />
                             ))}
+                            {showParsingSkeleton && <LoadingSkeleton />}
                         </div>
-                    </section>
-                )}
+                    )}
+                    {!isProcessing && ocrItems.length === 0 && (
+                        <p className="text-sm text-gray-500">No items scanned. You can add items manually below.</p>
+                    )}
+                </section>
 
-                <section className="add-items-section">
+                <section className="flex flex-col gap-3">
                     <h2 className="text-base font-semibold">Add Items</h2>
                     <FormField
                         label="Item Name"
@@ -270,17 +345,16 @@ export default function CreateReceiptDetailsPage() {
                         placeholder="Enter item price"
                         id="item-price"
                     />
-                    <Button variant="secondary" onClick={handleManualAdd}>Add Item</Button>
+                    <Button variant="secondary" onClick={handleManualAdd} disabled={isProcessing}>Add Item</Button>
                 </section>
 
-                {/* list of added items */}
                 {confirmedItems.length > 0 && (
-                    <section className="confirmed-items-section">
+                    <section className="flex flex-col gap-3">
                         <h2 className="text-base font-semibold">Confirmed Items ({confirmedItems.length})</h2>
-                        <ul>
+                        <ul className="flex flex-col gap-2">
                             {confirmedItems.map((item) => (
-                                <li key={item.itemId}>
-                                    <span>{item.name}-${item.price.toFixed(2)}</span>
+                                <li key={item.itemId} className="flex items-center justify-between">
+                                    <span>{item.name} — ${item.price.toFixed(2)}</span>
                                     <Button variant="danger" onClick={() => handleRemoveConfirmed(item.itemId!)}>Remove</Button>
                                 </li>
                             ))}
@@ -289,13 +363,12 @@ export default function CreateReceiptDetailsPage() {
                 )}
 
                 <div className="actions">
-                    <Button variant="primary" onClick={handleCreate}>
+                    <Button variant="primary" onClick={handleCreate} disabled={isProcessing || loading}>
                         {loading ? "Creating..." : "Create Receipt"}
                     </Button>
                     {error && <p>Error creating receipt: {error.message}</p>}
                 </div>
             </div>
-
         </div>
     );
 }

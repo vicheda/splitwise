@@ -39,12 +39,14 @@ export default function ReceiptDetailsPage({
     const { receiptId } = use(params);
     const socketRef = useRef<WebSocket | null>(null);
 
+    const [currentUser, setCurrentUser] = useState<{ id: string; username: string } | null>(null);
     const [currentUserId, setCurrentUserId] = useState<string | null>(null);
     const [lockedItemIds, setLockedItemIds] = useState<Set<string>>(new Set());
 
     useEffect(() => {
         const storedUser = JSON.parse(localStorage.getItem("user") ?? "null");
         setCurrentUserId(storedUser?.id ?? null);
+        if (storedUser) setCurrentUser(storedUser);
     }, []);
 
     const receiptQuery = useQuery<ReceiptQuery>(GET_RECEIPT, {
@@ -85,16 +87,49 @@ export default function ReceiptDetailsPage({
         currentUserIdRef.current = currentUserId;
     }, [currentUserId]);
 
+    const [activeUsers, setActiveUsers] = useState<{id: string, name: string}[]>([]);
+
     // Websocket connection for session synchronization
     useEffect(() => {
+        if (!currentUserId || !currentUser || !currentUser.username) return;   
+
         // 1. Establish the connection to the Django Channels room
         const socket = new WebSocket(`ws://localhost:8000/ws/receipt/${receiptId}/`);
         socketRef.current = socket;
 
-        socket.onopen = () => console.log("Joined Receipt Lobby:", receiptId);
+        socket.onopen = () => {
+            console.log("Joined Receipt Lobby:", receiptId);
+            socket.send(JSON.stringify({
+                action: 'join',
+                user_id: currentUserId,
+                user_name: currentUser.username
+            }));
+        };
 
         socket.onmessage = (event) => {
             const data = JSON.parse(event.data);
+
+            if (data.type === 'user_joined') {
+                    setActiveUsers(prev => {
+                        // Don't add if they are already in the list
+                        if (prev.find(u => u.id === data.user_id)) return prev;
+                        return [...prev, { id: data.user_id, name: data.user_name }];
+                    });
+
+                    // CRITICAL: If someone ELSE joined, we send a 'ping_presence' 
+                    // so they know WE are here too.
+                    if (data.user_id !== currentUserId) {
+                        socket.send(JSON.stringify({
+                            action: 'ping_presence',
+                            user_id: currentUserId,
+                            user_name: currentUser?.username
+                        }));
+                    }
+            }
+            if (data.type === 'user_left') {
+                setActiveUsers(prev => prev.filter(u => u.id !== data.user_id));
+            }
+
             if (data.type === 'item_claimed' || data.type === 'item_unclaimed') {
                 console.log("Syncing claim for item:", data.item_id);
                 // Add a tiny delay or ensure refetch is called
@@ -200,6 +235,7 @@ export default function ReceiptDetailsPage({
                 items={itemsQuery.data!.getReceiptItems}
                 lockedItemIds={lockedItemIds}
                 currentUserId={currentUserId!}
+                activeUsers={activeUsers}
                 initialClaims={memoizedClaims}
                 onCreateClaim={handleCreateClaim}
                 onDeleteClaim={handleDeleteClaim}

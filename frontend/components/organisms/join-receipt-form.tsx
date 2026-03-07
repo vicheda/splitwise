@@ -6,7 +6,7 @@ import { useMutation } from "@apollo/client/react";
 import { ADD_USER_TO_RECEIPT } from "@/graphql/mutations/receipt";
 import { Button } from "@/components/atoms/button";
 import { InstructionCard } from "@/components/molecules/instruction-card";
-
+import {Label} from "@/components/atoms/label";
 type ReceiptFormProps = {
     receiptId: string;
 };
@@ -14,6 +14,7 @@ type ReceiptFormProps = {
 export default function JoinReceiptForm({ receiptId }: ReceiptFormProps) {
     const router = useRouter(); // redirect to "/" after you confirm to join a receipt 
     const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+    const [error, setError] = useState<string | null>(null);
 
     // grab the current user ID from session storage
     useEffect(() => {
@@ -34,15 +35,22 @@ export default function JoinReceiptForm({ receiptId }: ReceiptFormProps) {
             return;
         }
 
-        await joinReceipt({
-            variables: {
-                receiptId, 
-                userId: currentUserId,
-            },
-        });
+        try {
+            setError(null); // clear any previous errors
+            await joinReceipt({
+                variables: {
+                    receiptId, 
+                    userId: currentUserId,
+                },
+            });
 
-        // redirect to home page, you should see the new receipt in the homepage
-        router.push("/");
+            // redirect to home page, you should see the new receipt in the homepage
+            router.push("/");
+        } catch (err: any) {
+            // extract and display the error message from GraphQL error response
+            const errorMessage = err?.graphQLErrors?.[0]?.message || err?.message || "Failed to join receipt.";
+            setError(errorMessage);
+        }
     }
 
     return (
@@ -53,8 +61,8 @@ export default function JoinReceiptForm({ receiptId }: ReceiptFormProps) {
         >
                 <p className="font-mono text-sm break-all rounded-md border border-[var(--border)] p-2">{receiptId}</p>
 
+                {error && <Label>{error}</Label>}
                 <div className="flex gap-3">
-                    {/* <Button onClick={handleSubmit} className="flex-1" disabled={loading || !currentUserId}> */}
                     <Button onClick={handleSubmit} className="flex-1" disabled={loading || !currentUserId}>
                         {loading ? "Joining..." : "Confirm Join"}
                     </Button>
