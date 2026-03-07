@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { useQuery, useMutation } from "@apollo/client/react";
+import { useQuery, useMutation, useApolloClient } from "@apollo/client/react";
 import { GET_RECEIPT, GET_RECEIPT_ITEMS } from "@/graphql/queries/receipt";
 import { UPDATE_RECEIPT, CREATE_ITEM, UPDATE_ITEM, DELETE_ITEM } from "@/graphql/mutations/receipt";
 import { Receipt } from "@/types/Receipt";
@@ -44,6 +44,7 @@ export default function EditReceipt({
     const [initialized, setInitialized] = useState(false);
 
     const router = useRouter();
+    const client = useApolloClient();
 
     // queries
     const {
@@ -149,7 +150,7 @@ export default function EditReceipt({
             for (const edited of editedItems) {
                 if (deletedItemIds.includes(edited.itemId)) continue;
                 const original = originalItems.find((i) => i.itemId === edited.itemId);
-                if (original && (original.name !== edited.name || original.price !== edited.price)) {
+                if (original && (original.name !== edited.name || String(original.price) !== String(edited.price))) {
                     await updateItem({
                         variables: {
                             itemId: edited.itemId,
@@ -170,6 +171,9 @@ export default function EditReceipt({
                     },
                 });
             }
+
+            // 5. Force refetch before navigating so the details page shows fresh data
+            await client.refetchQueries({ include: [GET_RECEIPT, GET_RECEIPT_ITEMS] });
 
             router.push(`/receipt/${receiptId}`);
         } catch (err) {
