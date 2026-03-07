@@ -130,7 +130,7 @@ export default function EditReceipt({
         e.preventDefault();
 
         try {
-            // 1. Update receipt name, users, tax, tip, subtotal
+            // 1. Update receipt name, users
             await updateReceipt({
                 variables: {
                     receiptId,
