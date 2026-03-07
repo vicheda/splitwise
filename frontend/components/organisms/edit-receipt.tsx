@@ -154,7 +154,7 @@ export default function EditReceipt({
                         variables: {
                             itemId: edited.itemId,
                             name: edited.name,
-                            price: edited.price,
+                            price: parseFloat(String(edited.price)),
                         },
                     });
                 }
@@ -166,7 +166,7 @@ export default function EditReceipt({
                     variables: {
                         receiptId,
                         name: newItem.name,
-                        price: newItem.price,
+                        price: parseFloat(String(newItem.price)),
                     },
                 });
             }
