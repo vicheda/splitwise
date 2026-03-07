@@ -117,6 +117,11 @@ class ClaimService:
                 item.num_claims += 1
                 item.save()
 
+                # Auto-add user as a receipt participant if not already
+                receipt = item.receipt_id
+                if not receipt.users.filter(user_id=user_id).exists():
+                    receipt.users.add(user)
+
             except Item.DoesNotExist:
                 raise ValidationError(f"Item {item_id} not found")
             except User.DoesNotExist:

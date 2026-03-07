@@ -76,6 +76,9 @@ class ReceiptService:
 
                 receipt.save()
 
+                # Add the group leader as a participant on the receipt
+                receipt.users.add(group_leader)
+
                 return receipt
         except Exception as e:
             print("REAL ERROR:", repr(e))
