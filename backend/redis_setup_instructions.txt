@@ -5,7 +5,17 @@ Downloading Dependencies
     >   pip install -r requirements.txt
 
 Mac Setup Instructions
-----------------------
+-------------------------
+
+   1. Install redis
+      > brew install redis
+
+   2. Open up a new terminal and start the redis server
+      using the following command
+      > redis-server
+
+   3. Open a new terminal and run the following command
+      > python manage.py rqworker default
 
 Windows Setup Instructions
 --------------------------
