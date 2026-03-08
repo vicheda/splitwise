@@ -89,6 +89,13 @@ class ReceiptConsumer(AsyncWebsocketConsumer):
             'user_name': event['user_name']
         }))
 
+    async def receipt_member_joined(self, event):
+        await self.send(text_data=json.dumps({
+            'type': 'receipt_member_joined',
+            'user_id': event['user_id'],
+            'user_name': event['user_name']
+        }))
+
     # Helper method to talk to the DB safely
     @database_sync_to_async
     def try_claim_item(self, item_uuid, user_uuid):        

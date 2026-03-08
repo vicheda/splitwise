@@ -32,7 +32,11 @@ export function ReceiptList({ userId, onReceiptClick }: ReceiptListProps) {
 
   const { loading: loadingAll, error: errorAll, data: allData, refetch: refetchAll } = useQuery<{ getReceiptsByUser: Receipt[] }>(
     GET_RECEIPTS_BY_USER,
-    { variables: { userId }, skip: isSearching }
+    { 
+      variables: { userId }, 
+      skip: isSearching,
+      fetchPolicy: "cache-and-network"
+    }
   );
 
   const { loading: loadingSearch, error: errorSearch, data: searchData } = useQuery<{ searchReceipts: Receipt[] }>(
@@ -62,6 +66,10 @@ export function ReceiptList({ userId, onReceiptClick }: ReceiptListProps) {
       sessionStorage.removeItem("joiningReceipt");
       refetchAll();
     }
+    
+    // Refetch when returning to this page (e.g., from receipt details)
+    // This ensures we see any membership changes that happened via WebSocket
+    refetchAll();
   }, [refetchAll]);
 
   // show skeleton only when receipt count increases (new receipt is added)
