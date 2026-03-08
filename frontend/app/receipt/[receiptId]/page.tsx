@@ -131,6 +131,13 @@ export default function ReceiptDetailsPage({
                 setActiveUsers(prev => prev.filter(u => u.id !== data.user_id));
             }
 
+            // when someone joins the receipt in the database
+            if (data.type === 'receipt_member_joined') {
+                console.log("New member joined receipt:", data.user_name);
+                // Refetch receipt data to update the participants list
+                receiptQuery.refetch();
+            }
+
             if (data.type === 'item_claimed' || data.type === 'item_unclaimed') {
                 console.log("Syncing claim for item:", data.item_id);
                 // Add a tiny delay or ensure refetch is called

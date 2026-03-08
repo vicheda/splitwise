@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation } from "@apollo/client/react";
 import { ADD_USER_TO_RECEIPT } from "@/graphql/mutations/receipt";
+import { GET_RECEIPTS_BY_USER, GET_RECEIPT } from "@/graphql/queries/receipt";
 import { Button } from "@/components/atoms/button";
 import { InstructionCard } from "@/components/molecules/instruction-card";
 import {Label} from "@/components/atoms/label";
@@ -42,7 +43,19 @@ export default function JoinReceiptForm({ receiptId }: ReceiptFormProps) {
                     receiptId, 
                     userId: currentUserId,
                 },
+                refetchQueries: [
+                    // refetch the joining user's receipt list
+                    { query: GET_RECEIPTS_BY_USER, variables: { userId: currentUserId } },
+                    // refetch this specific receipt (in case leader is viewing it)
+                    { query: GET_RECEIPT, variables: { receiptId } },
+                    // refetch any active instances of the group leader's receipt list
+                    "GetReceiptsByGroupLeader"
+                ],
+                awaitRefetchQueries: true,
             });
+
+            // set flag to trigger refetch on home page
+            sessionStorage.setItem("joiningReceipt", "true");
 
             // redirect to home page, you should see the new receipt in the homepage
             router.push("/");

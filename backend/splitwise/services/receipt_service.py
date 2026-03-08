@@ -4,6 +4,8 @@ from django.db import transaction
 from django.core.exceptions import ValidationError
 from typing import List, Optional
 from decimal import Decimal
+from asgiref.sync import async_to_sync
+from channels.layers import get_channel_layer
 
 from django.conf import settings
 
@@ -213,6 +215,19 @@ class ReceiptService:
                 raise ValidationError("User is already a member of this receipt.")
             
             receipt.users.add(user)
+            
+            # Broadcast to WebSocket that a new member joined the receipt
+            # This notifies users viewing the receipt details page
+            channel_layer = get_channel_layer()
+            async_to_sync(channel_layer.group_send)(
+                f'receipt_{receipt_id}',
+                {
+                    'type': 'receipt_member_joined',
+                    'user_id': str(user_id),
+                    'user_name': user.name
+                }
+            )
+            
             return True
         except Receipt.DoesNotExist:
             raise ValidationError(f"Receipt {receipt_id} not found")

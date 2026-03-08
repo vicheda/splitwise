@@ -3,11 +3,12 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useQuery, useMutation, useApolloClient } from "@apollo/client/react";
-import { GET_RECEIPT, GET_RECEIPT_ITEMS } from "@/graphql/queries/receipt";
+import { GET_RECEIPT, GET_RECEIPT_ITEMS, GET_RECEIPTS_BY_USER } from "@/graphql/queries/receipt";
 import { UPDATE_RECEIPT, CREATE_ITEM, UPDATE_ITEM, DELETE_ITEM } from "@/graphql/mutations/receipt";
 import { Receipt } from "@/types/Receipt";
 import { Item } from "@/types/Item";
 import { FormField } from "@/components/molecules/form-field";
+import { LoadingSkeleton } from "@/components/molecules/loading-skeleton";
 import { Button } from "@/components/atoms/button";
 import Link from "next/link";
 import UserChecklist from "../molecules/member-checklist";
@@ -42,6 +43,7 @@ export default function EditReceipt({
 
     // track whether initial data has been loaded
     const [initialized, setInitialized] = useState(false);
+    const [isSaving, setIsSaving] = useState(false);
 
     const router = useRouter();
     const client = useApolloClient();
@@ -81,7 +83,7 @@ export default function EditReceipt({
         }
     }, [receiptData, itemsData, initialized]);
 
-    if (receiptLoading || itemsLoading) return <p>Loading the receipt to edit!</p>;
+    if (receiptLoading || itemsLoading || isSaving) return <LoadingSkeleton />;
     if (receiptError) return <p>Error in loading receipt to edit</p>;
 
     const receipt = receiptData!.getReceipt;
@@ -139,8 +141,13 @@ export default function EditReceipt({
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+        setIsSaving(true);
 
         try {
+            // Get current user for refetch queries
+            const storedUser = localStorage.getItem("user");
+            const currentUserId = storedUser ? JSON.parse(storedUser).id : null;
+
             // 1. Update receipt name, users
             await updateReceipt({
                 variables: {
@@ -150,6 +157,9 @@ export default function EditReceipt({
                     tax: parseFloat(tax) || 0,
                     tip: parseFloat(tip) || 0,
             },
+            refetchQueries: currentUserId ? [
+                { query: GET_RECEIPTS_BY_USER, variables: { userId: currentUserId } }
+            ] : [],
             });
 
             // 2. Delete removed items
@@ -190,6 +200,7 @@ export default function EditReceipt({
             router.push(`/receipt/${receiptId}`);
         } catch (err) {
             console.error("Failed to update receipt:", err);
+            setIsSaving(false);
         }
     };
 
@@ -330,9 +341,9 @@ export default function EditReceipt({
                         <Button
                             variant="primary"
                             type="submit"
-                            disabled={updating}
+                            disabled={updating || isSaving}
                         >
-                            {updating ? "Saving..." : "Save Changes"}
+                            Save Changes
                         </Button>
                     </div>
                 </form>
