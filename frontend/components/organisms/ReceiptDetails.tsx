@@ -57,6 +57,7 @@ export default function ReceiptDetails({
     const [copyFeedback, setCopyFeedback] = useState<string>("");
     const [pendingId, setPendingId] = useState<string | null>(null);
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
+    const isGroupLeader = receipt.groupLeaderId.userId === currentUserId;
 
     const handleCopyUrl = () => {
         navigator.clipboard.writeText(receipt.joinUrl)
@@ -187,6 +188,7 @@ export default function ReceiptDetails({
             </header>
 
             {/* QR code invite members */}
+            {isGroupLeader && (
             <section className="bg-white rounded-lg p-4 my-6 border border-[var(--border)]">
                 <h2 className="text-lg font-semibold">Invite Members</h2>
                 <p className="text-sm text-gray-500">Scan the QR code below to join this receipt:</p>
@@ -197,6 +199,7 @@ export default function ReceiptDetails({
                     {copyFeedback || "Copy URL"}
                 </Button>
             </section>
+            )}
 
             {/* receipt members */}
             <section className="bg-white rounded-lg p-4 my-6 border border-[var(--border)]">

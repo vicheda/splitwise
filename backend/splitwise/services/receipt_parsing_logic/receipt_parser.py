@@ -109,7 +109,7 @@ def extract_items(text: str, callback=None):
 
             if callback:
                 callback(items)
-                time.sleep(0.5)
+                time.sleep(1)
                 
     return items, totals
 
