@@ -211,7 +211,7 @@ export default function ReceiptDetails({
                                 </span>
 
                                 {isSaving && <span style={{ marginLeft: '10px' }}>Saving...</span>}
-                                {isLockedByOther && <span className="text-yellow-600 text-sm">⏳ Locked...</span>}
+                                {isLockedByOther && <span className="text-yellow-600 text-sm">Locked...</span>}
                             </li>
                         );
                     })}
