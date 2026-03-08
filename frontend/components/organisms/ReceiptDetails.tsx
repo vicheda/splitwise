@@ -56,6 +56,7 @@ export default function ReceiptDetails({
 }: ReceiptDetailsProps) {
     const [copyFeedback, setCopyFeedback] = useState<string>("");
     const [pendingId, setPendingId] = useState<string | null>(null);
+    const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
     const handleCopyUrl = () => {
         navigator.clipboard.writeText(receipt.joinUrl)
@@ -106,6 +107,8 @@ export default function ReceiptDetails({
             }
         } catch (err) {
             console.error("Mutation failed! Check your backend logs:", err);
+            setErrorMessage("Something went wrong. Please refresh the page and try again."); // ← add this
+
         } finally {
             setPendingId(null);
         }
@@ -113,8 +116,41 @@ export default function ReceiptDetails({
 
     return (
         <div className="max-w-3xl mx-auto p-4">
+            
+            {/* ── Error popup ── */}
+
+            {errorMessage && (
+
+                <div
+
+                    role="alert"
+
+                    className="fixed inset-0 z-50 flex items-center justify-center bg-black/40"
+
+                >
+
+                    <div className="bg-white rounded-xl shadow-lg p-6 max-w-sm w-full mx-4 flex flex-col gap-4 text-center">
+
+                        <h2 className="text-lg font-semibold text-red-600">Something went wrong</h2>
+
+                        <p className="text-sm text-gray-600">{errorMessage}</p>
+
+                        <div className="flex gap-3 justify-center">
+
+                            <Button onClick={() => window.location.reload()}>Refresh</Button>
+
+                            <Button onClick={() => setErrorMessage(null)}>Dismiss</Button>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            )}
+
             {/* active users */}
-            <div className="fixed top-4 right-4 bg-white shadow-lg rounded-lg border border-gray-200 p-3 min-w-[150px] z-50">
+            <div className="fixed top-4 right-4 bg-white shadow-lg rounded-lg border border-gray-200 p-3 min-w-[150px] z-40">
                 <h3 className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-2 border-b pb-1">
                     Viewing Now
                 </h3>
