@@ -44,6 +44,9 @@ export default function JoinReceiptForm({ receiptId }: ReceiptFormProps) {
                 },
             });
 
+            // set flag to trigger refetch on home page
+            sessionStorage.setItem("joiningReceipt", "true");
+
             // redirect to home page, you should see the new receipt in the homepage
             router.push("/");
         } catch (err: any) {

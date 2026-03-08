@@ -30,7 +30,7 @@ export function ReceiptList({ userId, onReceiptClick }: ReceiptListProps) {
   const [claimFilter, setClaimFilter] = useState<ClaimFilter>("all");
   const [userClaims, setUserClaims] = useState<Record<string, number>>({});
 
-  const { loading: loadingAll, error: errorAll, data: allData } = useQuery<{ getReceiptsByUser: Receipt[] }>(
+  const { loading: loadingAll, error: errorAll, data: allData, refetch: refetchAll } = useQuery<{ getReceiptsByUser: Receipt[] }>(
     GET_RECEIPTS_BY_USER,
     { variables: { userId }, skip: isSearching }
   );
@@ -55,7 +55,14 @@ export function ReceiptList({ userId, onReceiptClick }: ReceiptListProps) {
       // get current count when we detect creation started
       setReceiptCountOnArrival(receipts?.length ?? 0);
     }
-  }, []);
+
+    // check if user just joined a receipt, refetch if so
+    const joiningReceipt = sessionStorage.getItem("joiningReceipt");
+    if (joiningReceipt) {
+      sessionStorage.removeItem("joiningReceipt");
+      refetchAll();
+    }
+  }, [refetchAll]);
 
   // show skeleton only when receipt count increases (new receipt is added)
   useEffect(() => {
