@@ -73,19 +73,29 @@ export function ReceiptList({ userId, onReceiptClick }: ReceiptListProps) {
   useEffect(() => {
     if (!receipts) return;
 
+    let cancelled = false;
+
     const fetchAllClaims = async () => {
       const newClaims: Record<string, number> = {};
 
       for (const receipt of receipts) {
-        const result = await fetchClaims({
-          variables: {
-            receiptId: receipt.receiptId,
-            userId: userId,
-          },
-        });
+        if (cancelled) return;
 
-        newClaims[receipt.receiptId] =
-          result.data?.getUserClaimsForReceipt?.length ?? 0;
+        try {
+          const result = await fetchClaims({
+            variables: {
+              receiptId: receipt.receiptId,
+              userId: userId,
+            },
+          });
+          if (cancelled) return;
+
+          newClaims[receipt.receiptId] = result.data?.getUserClaimsForReceipt?.length ?? 0;
+        } catch (err) {
+            if (err instanceof Error && (err.name === 'AbortError' || cancelled)) return;
+            if (cancelled) return;
+            throw err;
+        }
       }
 
       setUserClaims(newClaims);
@@ -93,6 +103,11 @@ export function ReceiptList({ userId, onReceiptClick }: ReceiptListProps) {
 
 
     fetchAllClaims();
+
+    return () => {
+      cancelled = true;
+    };
+
   }, [receipts, fetchClaims, userId]);
 
   // filter for receiptsi based on if the user has any claims
