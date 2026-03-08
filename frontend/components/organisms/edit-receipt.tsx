@@ -8,6 +8,7 @@ import { UPDATE_RECEIPT, CREATE_ITEM, UPDATE_ITEM, DELETE_ITEM } from "@/graphql
 import { Receipt } from "@/types/Receipt";
 import { Item } from "@/types/Item";
 import { FormField } from "@/components/molecules/form-field";
+import { LoadingSkeleton } from "@/components/molecules/loading-skeleton";
 import { Button } from "@/components/atoms/button";
 import Link from "next/link";
 import UserChecklist from "../molecules/member-checklist";
@@ -42,6 +43,7 @@ export default function EditReceipt({
 
     // track whether initial data has been loaded
     const [initialized, setInitialized] = useState(false);
+    const [isSaving, setIsSaving] = useState(false);
 
     const router = useRouter();
     const client = useApolloClient();
@@ -81,7 +83,7 @@ export default function EditReceipt({
         }
     }, [receiptData, itemsData, initialized]);
 
-    if (receiptLoading || itemsLoading) return <p>Loading the receipt to edit!</p>;
+    if (receiptLoading || itemsLoading || isSaving) return <LoadingSkeleton />;
     if (receiptError) return <p>Error in loading receipt to edit</p>;
 
     const receipt = receiptData!.getReceipt;
@@ -139,6 +141,7 @@ export default function EditReceipt({
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+        setIsSaving(true);
 
         try {
             // Get current user for refetch queries
@@ -197,6 +200,7 @@ export default function EditReceipt({
             router.push(`/receipt/${receiptId}`);
         } catch (err) {
             console.error("Failed to update receipt:", err);
+            setIsSaving(false);
         }
     };
 
@@ -337,9 +341,9 @@ export default function EditReceipt({
                         <Button
                             variant="primary"
                             type="submit"
-                            disabled={updating}
+                            disabled={updating || isSaving}
                         >
-                            {updating ? "Saving..." : "Save Changes"}
+                            Save Changes
                         </Button>
                     </div>
                 </form>
