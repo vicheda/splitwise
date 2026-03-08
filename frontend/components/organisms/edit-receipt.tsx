@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useQuery, useMutation, useApolloClient } from "@apollo/client/react";
-import { GET_RECEIPT, GET_RECEIPT_ITEMS } from "@/graphql/queries/receipt";
+import { GET_RECEIPT, GET_RECEIPT_ITEMS, GET_RECEIPTS_BY_USER } from "@/graphql/queries/receipt";
 import { UPDATE_RECEIPT, CREATE_ITEM, UPDATE_ITEM, DELETE_ITEM } from "@/graphql/mutations/receipt";
 import { Receipt } from "@/types/Receipt";
 import { Item } from "@/types/Item";
@@ -141,6 +141,10 @@ export default function EditReceipt({
         e.preventDefault();
 
         try {
+            // Get current user for refetch queries
+            const storedUser = localStorage.getItem("user");
+            const currentUserId = storedUser ? JSON.parse(storedUser).id : null;
+
             // 1. Update receipt name, users
             await updateReceipt({
                 variables: {
@@ -150,6 +154,9 @@ export default function EditReceipt({
                     tax: parseFloat(tax) || 0,
                     tip: parseFloat(tip) || 0,
             },
+            refetchQueries: currentUserId ? [
+                { query: GET_RECEIPTS_BY_USER, variables: { userId: currentUserId } }
+            ] : [],
             });
 
             // 2. Delete removed items
