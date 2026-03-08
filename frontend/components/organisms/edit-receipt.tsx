@@ -98,10 +98,20 @@ export default function EditReceipt({
         setEditedItems((prev) =>
             prev.map((item) =>
                 item.itemId === itemId
-                    ? { ...item, [field]: field === "price" ? parseFloat(value) || 0 : value }
+                    ? { ...item, [field]: value }
                     : item
             )
         );
+    };
+
+    const formatCurrencyInput = (value: string) => {
+        // Remove all non-digits
+        const digits = value.replace(/\D/g, "");
+        if (!digits) return "";
+        
+        // Convert to a number and shift decimal 2 places left
+        const amount = (parseInt(digits) / 100).toFixed(2);
+        return amount;
     };
 
     const handleDeleteItem = (itemId: string) => {
@@ -137,7 +147,9 @@ export default function EditReceipt({
                     receiptId,
                     name,
                     users,
-                },
+                    tax: parseFloat(tax) || 0,
+                    tip: parseFloat(tip) || 0,
+            },
             });
 
             // 2. Delete removed items
@@ -216,7 +228,7 @@ export default function EditReceipt({
                         <FormField
                             label="Tax"
                             value={tax}
-                            onChange={setTax}
+                            onChange={(val) => setTax(formatCurrencyInput(val))}
                             type="input"
                             placeholder="0.00"
                             id="receipt-tax"
@@ -224,7 +236,7 @@ export default function EditReceipt({
                         <FormField
                             label="Tip"
                             value={tip}
-                            onChange={setTip}
+                            onChange={(val) => setTip(formatCurrencyInput(val))}
                             type="input"
                             placeholder="0.00"
                             id="receipt-tip"
@@ -250,7 +262,10 @@ export default function EditReceipt({
                                             <FormField
                                                 label="Price"
                                                 value={item.price.toString()}
-                                                onChange={(val) => handleEditItemField(item.itemId, "price", val)}
+                                                onChange={(val) => {
+                                                    const formatted = formatCurrencyInput(val);
+                                                    handleEditItemField(item.itemId, "price", formatted);
+                                                }}
                                                 type="input"
                                                 placeholder="0.00"
                                                 id={`edit-item-price-${item.itemId}`}

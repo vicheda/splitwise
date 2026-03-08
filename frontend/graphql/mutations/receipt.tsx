@@ -33,11 +33,15 @@ export const UPDATE_RECEIPT = gql`
         $receiptId: UUID!
         $name: String
         $users: [UUID!]
+        $tax: Decimal
+        $tip: Decimal
     ) {
         updateReceipt (
             receiptId: $receiptId
             name: $name
             users: $users
+            tax: $tax
+            tip: $tip
         ) {
             receiptId
             name
